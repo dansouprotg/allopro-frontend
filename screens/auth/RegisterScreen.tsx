@@ -274,13 +274,13 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   input: {
-    backgroundColor: '#1E1E1E',
+    backgroundColor: '#2A2A2A',
     color: '#FFFFFF',
     padding: 16,
     borderRadius: 8,
     fontSize: 16,
-    borderWidth: 1,
-    borderColor: '#333',
+    borderWidth: 2,
+    borderColor: '#444',
   },
   roleButtons: {
     flexDirection: 'row',
@@ -288,12 +288,12 @@ const styles = StyleSheet.create({
   },
   roleButton: {
     flex: 1,
-    backgroundColor: '#1E1E1E',
+    backgroundColor: '#2A2A2A',
     paddingVertical: 12,
     borderRadius: 8,
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#333',
+    borderWidth: 2,
+    borderColor: '#444',
   },
   activeRoleButton: {
     backgroundColor: '#FF3B30',

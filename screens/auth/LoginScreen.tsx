@@ -58,7 +58,7 @@ const LoginScreen = ({ navigation }: any) => {
               <TextInput
                 style={styles.input}
                 placeholder="Enter your email"
-                placeholderTextColor="#666"
+                placeholderTextColor="#999"
                 value={email}
                 onChangeText={setEmail}
                 keyboardType="email-address"
@@ -71,7 +71,7 @@ const LoginScreen = ({ navigation }: any) => {
               <TextInput
                 style={styles.input}
                 placeholder="Enter your password"
-                placeholderTextColor="#666"
+                placeholderTextColor="#999"
                 value={password}
                 onChangeText={setPassword}
                 secureTextEntry
@@ -98,7 +98,7 @@ const LoginScreen = ({ navigation }: any) => {
               <View style={styles.dividerLine} />
             </View>
 
-            <TouchableOpacity style={styles.registerButton}>
+            <TouchableOpacity style={styles.registerButton} onPress={() => navigation.replace('Register')}>
               <Text style={styles.registerButtonText}>
                 Don't have an account? Sign Up
               </Text>
@@ -149,13 +149,13 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   input: {
-    backgroundColor: '#1E1E1E',
+    backgroundColor: '#2A2A2A',
     color: '#FFFFFF',
     padding: 16,
     borderRadius: 12,
     fontSize: 16,
-    borderWidth: 1,
-    borderColor: '#333',
+    borderWidth: 2,
+    borderColor: '#444',
   },
   forgotPassword: {
     alignSelf: 'flex-end',
