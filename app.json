@@ -7,6 +7,9 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
+    "cli": {
+      "appVersionSource": "local"
+    },
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
@@ -32,6 +35,12 @@
         "projectId": "451997db-1097-4eca-af79-7ea8f0968d0e"
       }
     },
-    "owner": "dansouprotg"
+    "owner": "dansouprotg",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/451997db-1097-4eca-af79-7ea8f0968d0e"
+    }
   }
 }

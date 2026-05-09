@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import i18n from '../../utils/i18n';
+import { authService } from '../../services/authService';
 
 const RegisterScreen = ({ navigation }: any) => {
   const [formData, setFormData] = useState({
@@ -45,22 +46,30 @@ const RegisterScreen = ({ navigation }: any) => {
 
     setIsLoading(true);
     try {
-      // TODO: Implement actual API call to backend
-      console.log('Register attempt:', formData);
+      const response = await authService.register({
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        email: formData.email,
+        phone: formData.phone,
+        password: formData.password,
+        role: formData.role,
+      });
       
-      // Simulate API call
-      setTimeout(() => {
-        setIsLoading(false);
+      setIsLoading(false);
+      
+      if (response.user) {
         Alert.alert('Success', 'Account created successfully!', [
           {
             text: 'OK',
             onPress: () => navigation.replace('Login'),
           },
         ]);
-      }, 1500);
+      } else {
+        Alert.alert('Error', 'Registration failed. Please try again.');
+      }
     } catch (error) {
       setIsLoading(false);
-      Alert.alert('Error', 'Registration failed. Please try again.');
+      Alert.alert('Error', 'Registration failed. Please check your information and try again.');
     }
   };
 
@@ -80,34 +89,34 @@ const RegisterScreen = ({ navigation }: any) => {
 
             <View style={styles.form}>
               <View style={styles.row}>
-                <View style={[styles.inputContainer, { marginRight: 8 }]}>
+                <View style={styles.halfInput}>
                   <Text style={styles.label}>First Name</Text>
                   <TextInput
                     style={styles.input}
                     placeholder="First name"
-                    placeholderTextColor="#666"
+                    placeholderTextColor="#999"
                     value={formData.firstName}
                     onChangeText={(value) => updateFormData('firstName', value)}
                   />
                 </View>
-                <View style={[styles.inputContainer, { marginLeft: 8 }]}>
+                <View style={styles.halfInput}>
                   <Text style={styles.label}>Last Name</Text>
                   <TextInput
                     style={styles.input}
                     placeholder="Last name"
-                    placeholderTextColor="#666"
+                    placeholderTextColor="#999"
                     value={formData.lastName}
                     onChangeText={(value) => updateFormData('lastName', value)}
                   />
                 </View>
               </View>
 
-              <View style={styles.inputContainer}>
+              <View style={styles.fullInput}>
                 <Text style={styles.label}>Email *</Text>
                 <TextInput
                   style={styles.input}
                   placeholder="Enter your email"
-                  placeholderTextColor="#666"
+                  placeholderTextColor="#999"
                   value={formData.email}
                   onChangeText={(value) => updateFormData('email', value)}
                   keyboardType="email-address"
@@ -115,43 +124,43 @@ const RegisterScreen = ({ navigation }: any) => {
                 />
               </View>
 
-              <View style={styles.inputContainer}>
+              <View style={styles.fullInput}>
                 <Text style={styles.label}>Phone</Text>
                 <TextInput
                   style={styles.input}
                   placeholder="Phone number"
-                  placeholderTextColor="#666"
+                  placeholderTextColor="#999"
                   value={formData.phone}
                   onChangeText={(value) => updateFormData('phone', value)}
                   keyboardType="phone-pad"
                 />
               </View>
 
-              <View style={styles.inputContainer}>
+              <View style={styles.fullInput}>
                 <Text style={styles.label}>Password *</Text>
                 <TextInput
                   style={styles.input}
                   placeholder="Create password"
-                  placeholderTextColor="#666"
+                  placeholderTextColor="#999"
                   value={formData.password}
                   onChangeText={(value) => updateFormData('password', value)}
                   secureTextEntry
                 />
               </View>
 
-              <View style={styles.inputContainer}>
+              <View style={styles.fullInput}>
                 <Text style={styles.label}>Confirm Password *</Text>
                 <TextInput
                   style={styles.input}
                   placeholder="Confirm password"
-                  placeholderTextColor="#666"
+                  placeholderTextColor="#999"
                   value={formData.confirmPassword}
                   onChangeText={(value) => updateFormData('confirmPassword', value)}
                   secureTextEntry
                 />
               </View>
 
-              <View style={styles.inputContainer}>
+              <View style={styles.fullInput}>
                 <Text style={styles.label}>Account Type</Text>
                 <View style={styles.roleButtons}>
                   <TouchableOpacity
@@ -190,9 +199,9 @@ const RegisterScreen = ({ navigation }: any) => {
               </View>
 
               <TouchableOpacity
-                style={[styles.registerButton, isLoading ? styles.disabledButton : null]}
+                style={[styles.registerButton, isLoading && styles.disabledButton]}
                 onPress={handleRegister}
-                disabled={isLoading === true}
+                disabled={isLoading}
               >
                 <Text style={styles.registerButtonText}>
                   {isLoading ? 'Creating Account...' : 'Create Account'}
@@ -205,7 +214,7 @@ const RegisterScreen = ({ navigation }: any) => {
                 <View style={styles.dividerLine} />
               </View>
 
-              <TouchableOpacity style={styles.loginButton}>
+              <TouchableOpacity style={styles.loginButton} onPress={() => navigation.replace('Login')}>
                 <Text style={styles.loginButtonText}>
                   Already have an account? Sign In
                 </Text>
@@ -224,17 +233,17 @@ const styles = StyleSheet.create({
     backgroundColor: '#121212',
   },
   content: {
-    padding: 24,
+    padding: 20,
     justifyContent: 'center',
-    minHeight: '100%',
+    flexGrow: 1,
   },
   header: {
-    marginBottom: 32,
+    marginBottom: 30,
     alignItems: 'center',
   },
   title: {
     color: '#FFFFFF',
-    fontSize: 32,
+    fontSize: 28,
     fontWeight: 'bold',
     marginBottom: 8,
     textAlign: 'center',
@@ -249,10 +258,14 @@ const styles = StyleSheet.create({
   },
   row: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 16,
   },
-  inputContainer: {
-    marginBottom: 20,
-    flex: 1,
+  halfInput: {
+    width: '48%',
+  },
+  fullInput: {
+    marginBottom: 16,
   },
   label: {
     color: '#FFFFFF',
@@ -264,7 +277,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#1E1E1E',
     color: '#FFFFFF',
     padding: 16,
-    borderRadius: 12,
+    borderRadius: 8,
     fontSize: 16,
     borderWidth: 1,
     borderColor: '#333',
@@ -297,9 +310,10 @@ const styles = StyleSheet.create({
   registerButton: {
     backgroundColor: '#FF3B30',
     paddingVertical: 16,
-    borderRadius: 12,
+    borderRadius: 8,
     alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: 24,
+    marginTop: 8,
   },
   disabledButton: {
     backgroundColor: '#666',
@@ -326,6 +340,7 @@ const styles = StyleSheet.create({
   },
   loginButton: {
     alignItems: 'center',
+    paddingVertical: 12,
   },
   loginButtonText: {
     color: '#FF3B30',

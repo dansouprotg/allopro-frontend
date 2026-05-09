@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import i18n from '../../utils/i18n';
+import { authService } from '../../services/authService';
 
 const LoginScreen = ({ navigation }: any) => {
   const [email, setEmail] = useState('');
@@ -25,18 +26,20 @@ const LoginScreen = ({ navigation }: any) => {
 
     setIsLoading(true);
     try {
-      // TODO: Implement actual API call
-      console.log('Login attempt:', { email, password });
+      const response = await authService.login({ email, password });
       
-      // Simulate API call
-      setTimeout(() => {
-        setIsLoading(false);
+      setIsLoading(false);
+      
+      if (response.user) {
+        // Store user data (you might want to use AsyncStorage or state management)
         // Navigate to main app after successful login
         navigation.replace('Services');
-      }, 1500);
+      } else {
+        Alert.alert('Error', 'Login failed. Invalid credentials.');
+      }
     } catch (error) {
       setIsLoading(false);
-      Alert.alert('Error', 'Login failed. Please try again.');
+      Alert.alert('Error', 'Login failed. Please check your credentials and try again.');
     }
   };
 
