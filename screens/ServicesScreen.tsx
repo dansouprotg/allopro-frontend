@@ -1,142 +1,195 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
   TextInput,
   ScrollView,
   TouchableOpacity,
-  Image,
   StyleSheet,
   StatusBar,
+  ActivityIndicator,
+  RefreshControl,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Search, XCircle, Briefcase, ChevronRight, Star } from 'lucide-react-native';
 import i18n from '../utils/i18n';
+import { COLORS, SIZES, SHADOWS, FONTS, CATEGORY_COLORS } from '../constants/theme';
+import { API_ENDPOINTS, createApiUrl } from '../services/api';
 
-const ServicesScreen = () => {
+const ALL_CATEGORIES = [
+  { id: '1', key: 'plumbing', icon: 'water-pump', emoji: '🔧' },
+  { id: '2', key: 'electrical', icon: 'lightning-bolt', emoji: '⚡' },
+  { id: '3', key: 'carpentry', icon: 'hammer-wrench', emoji: '🔨' },
+  { id: '4', key: 'painting', icon: 'format-paint', emoji: '🎨' },
+  { id: '5', key: 'cleaning', icon: 'broom', emoji: '🧹' },
+  { id: '6', key: 'hairBeauty', icon: 'content-cut', emoji: '💇' },
+  { id: '7', key: 'mechanic', icon: 'car-wrench', emoji: '🔩' },
+  { id: '8', key: 'acRepair', icon: 'air-conditioner', emoji: '❄️' },
+  { id: '9', key: 'gardening', icon: 'flower', emoji: '🌱' },
+  { id: '10', key: 'moving', icon: 'truck', emoji: '📦' },
+  { id: '11', key: 'laundry', icon: 'washing-machine', emoji: '👔' },
+  { id: '12', key: 'repair', icon: 'wrench', emoji: '🛠️' },
+];
+
+const ServicesScreen = ({ navigation }: any) => {
   const [searchQuery, setSearchQuery] = useState('');
+  const [services, setServices] = useState<any[]>([]);
+  const [vendors, setVendors] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
-  const services = [
-    { id: '1', name: 'Plumbing', icon: '🔧', color: '#FF3B30' },
-    { id: '2', name: 'Electrical', icon: '⚡', color: '#FF9500' },
-    { id: '3', name: 'Carpentry', icon: '🔨', color: '#FFCC00' },
-    { id: '4', name: 'Painting', icon: '🎨', color: '#34C759' },
-    { id: '5', name: 'Cleaning', icon: '🧹', color: '#007AFF' },
-    { id: '6', name: 'Gardening', icon: '🌱', color: '#5856D6' },
-    { id: '7', name: 'Moving', icon: '📦', color: '#AF52DE' },
-    { id: '8', name: 'Repair', icon: '🔧', color: '#FF2D55' },
-  ];
+  const fetchData = async () => {
+    try {
+      const [servicesRes, vendorsRes] = await Promise.all([
+        fetch(createApiUrl(API_ENDPOINTS.SERVICES)),
+        fetch(createApiUrl(API_ENDPOINTS.VENDORS))
+      ]);
+      
+      const servicesData = await servicesRes.json();
+      const vendorsData = await vendorsRes.json();
+      
+      if (servicesData.services) {
+        setServices(servicesData.services);
+      }
+      if (vendorsData.vendors) {
+        setVendors(vendorsData.vendors);
+      }
+    } catch (error) {
+      console.log('Error fetching data:', error);
+    } finally {
+      setIsLoading(false);
+      setRefreshing(false);
+    }
+  };
 
-  const featuredServices = [
-    {
-      id: '1',
-      title: 'Premier Plumbing and Services',
-      vendor: 'By Random Roy',
-      rating: 4.8,
-      reviews: '4.8K',
-      price: 75,
-      image: 'https://via.placeholder.com/300x200/1a1a1a/FF3B30?text=Plumbing',
-      services: [
-        'Installation',
-        'Maintenance',
-        'Repairs',
-        'Emergency Services',
-        'Upgrades and Renovations',
-        'Gas Line Work',
-      ],
-    },
-  ];
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const onRefresh = () => {
+    setRefreshing(true);
+    fetchData();
+  };
+
+  const filteredCategories = searchQuery
+    ? ALL_CATEGORIES.filter((cat) =>
+        i18n.t(`services.${cat.key}`).toLowerCase().includes(searchQuery.toLowerCase())
+      )
+    : ALL_CATEGORIES;
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#121212" />
-      
-      {/* Header with background image */}
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
+
+      {/* Header */}
       <View style={styles.header}>
-        <Image 
-          source={{ uri: 'https://via.placeholder.com/400x200/1a1a1a/FF3B30?text=Plumber+Working' }}
-          style={styles.headerImage}
-        />
-        <View style={styles.headerOverlay}>
-          <Text style={styles.headerTitle}>Ask for Recommendation</Text>
-        </View>
+        <Text style={styles.headerTitle}>{i18n.t('services.title')}</Text>
       </View>
 
-      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-        {/* Search Section */}
-        <View style={styles.searchSection}>
-          <Text style={styles.searchTitle}>
-            What {i18n.t('services')} are you looking for?
-          </Text>
+      {/* Search */}
+      <View style={styles.searchContainer}>
+        <View style={styles.searchBar}>
+          <Search size={22} color={COLORS.textMuted} />
           <TextInput
             style={styles.searchInput}
-            placeholder="Search services..."
-            placeholderTextColor="#666"
+            placeholder={i18n.t('services.searchPlaceholder')}
+            placeholderTextColor={COLORS.textMuted}
             value={searchQuery}
             onChangeText={setSearchQuery}
           />
+          {searchQuery.length > 0 && (
+            <TouchableOpacity onPress={() => setSearchQuery('')}>
+              <XCircle size={18} color={COLORS.textMuted} />
+            </TouchableOpacity>
+          )}
         </View>
+      </View>
 
-        {/* Service Categories Grid */}
-        <View style={styles.categoriesSection}>
-          <Text style={styles.sectionTitle}>Categories</Text>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={[COLORS.primary]}
+          />
+        }
+      >
+        {/* All Categories Section */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>{i18n.t('services.allServices')}</Text>
           <View style={styles.categoriesGrid}>
-            {services.map((service) => (
-              <TouchableOpacity key={service.id} style={styles.categoryCard}>
-                <View style={[styles.categoryIcon, { backgroundColor: service.color }]}>
-                  <Text style={styles.categoryIconText}>{service.icon}</Text>
-                </View>
-                <Text style={styles.categoryName}>{service.name}</Text>
-              </TouchableOpacity>
-            ))}
+            {filteredCategories.map((category, index) => {
+              const colorScheme = CATEGORY_COLORS[index % CATEGORY_COLORS.length];
+              const isSelected = selectedCategory === category.id;
+              return (
+                <TouchableOpacity
+                  key={category.id}
+                  style={[
+                    styles.categoryCard,
+                    isSelected && { borderColor: COLORS.primary, borderWidth: 2 },
+                  ]}
+                  onPress={() => navigation.navigate('VendorList', { 
+                    specialty: i18n.t(`services.${category.key}`),
+                    categoryName: i18n.t(`services.${category.key}`)
+                  })}
+                  activeOpacity={0.7}
+                >
+                  <View style={[styles.categoryIconBox, { backgroundColor: colorScheme.bg }]}>
+                    <Text style={styles.categoryEmoji}>{category.emoji}</Text>
+                  </View>
+                  <Text style={styles.categoryName}>{i18n.t(`services.${category.key}`)}</Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
         </View>
 
-        {/* Featured Services */}
-        <View style={styles.featuredSection}>
-          <Text style={styles.sectionTitle}>Featured Services</Text>
-          {featuredServices.map((service) => (
-            <View key={service.id} style={styles.featuredCard}>
-              <Image source={{ uri: service.image }} style={styles.featuredImage} />
-              <View style={styles.featuredContent}>
-                <Text style={styles.featuredTitle}>{service.title}</Text>
-                <Text style={styles.featuredVendor}>{service.vendor}</Text>
-                <View style={styles.ratingRow}>
-                  <Text style={styles.rating}>⭐ {service.rating}</Text>
-                  <Text style={styles.reviews}>({service.reviews})</Text>
-                </View>
-                
-                <View style={styles.packageSection}>
-                  <Text style={styles.packageTitle}>Our Package</Text>
-                  <Text style={styles.price}>${service.price}</Text>
-                  {service.services.map((item, index) => (
-                    <Text key={index} style={styles.serviceItem}>• {item}</Text>
-                  ))}
-                </View>
+        {/* Dynamic Vendors Section */}
+        {isLoading ? (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color={COLORS.primary} />
+          </View>
+        ) : vendors.length > 0 ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Recommended Professionals</Text>
+            {vendors.map((item) => {
+              const profile = item.profile || {};
+              const imageUrl = profile.images && profile.images.length > 0 ? profile.images[0] : null;
+              return (
+                <TouchableOpacity 
+                  key={item.id} 
+                  style={styles.serviceCard} 
+                  activeOpacity={0.7}
+                  onPress={() => navigation.navigate('VendorDetail', { vendorId: item.id })}
+                >
+                  <View style={styles.serviceIcon}>
+                    {imageUrl ? (
+                      <Image source={{ uri: imageUrl }} style={styles.serviceImage} />
+                    ) : (
+                      <View style={[styles.serviceIconPlaceholder, { backgroundColor: COLORS.primarySoft }]}>
+                        <Briefcase size={28} color={COLORS.primary} />
+                      </View>
+                    )}
+                  </View>
+                  <View style={styles.serviceInfo}>
+                    <Text style={styles.serviceName}>{item.firstName} {item.lastName}</Text>
+                    <Text style={styles.serviceCategory}>{profile.profession || 'Professional'}</Text>
+                    <View style={styles.ratingRow}>
+                      <Star size={14} color={COLORS.accent} fill={COLORS.accent} />
+                      <Text style={styles.ratingText}>{profile.averageRating || '5.0'}</Text>
+                    </View>
+                  </View>
+                  <ChevronRight size={24} color={COLORS.textMuted} />
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        ) : null}
 
-                <View style={styles.tabs}>
-                  <TouchableOpacity style={styles.tab}>
-                    <Text style={styles.activeTab}>Overview</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity style={styles.tab}>
-                    <Text style={styles.inactiveTab}>Details</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity style={styles.tab}>
-                    <Text style={styles.inactiveTab}>Review</Text>
-                  </TouchableOpacity>
-                </View>
-
-                <View style={styles.actionButtons}>
-                  <TouchableOpacity style={styles.messageButton}>
-                    <Text style={styles.messageButtonText}>Message</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity style={styles.bookButton}>
-                    <Text style={styles.bookButtonText}>Book now</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            </View>
-          ))}
-        </View>
+        <View style={{ height: SIZES.spacing32 }} />
       </ScrollView>
     </SafeAreaView>
   );
@@ -145,208 +198,145 @@ const ServicesScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#121212',
+    backgroundColor: COLORS.backgroundSecondary,
   },
   header: {
-    height: 200,
-    position: 'relative',
-  },
-  headerImage: {
-    width: '100%',
-    height: '100%',
-    resizeMode: 'cover',
-  },
-  headerOverlay: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: 'rgba(18, 18, 18, 0.8)',
-    paddingVertical: 16,
-    paddingHorizontal: 20,
+    paddingHorizontal: SIZES.spacing20,
+    paddingVertical: SIZES.spacing16,
+    backgroundColor: COLORS.background,
   },
   headerTitle: {
-    color: '#FFFFFF',
-    fontSize: 24,
-    fontWeight: 'bold',
-    textAlign: 'center',
+    fontSize: SIZES.xxl,
+    color: COLORS.textPrimary,
+    ...FONTS.bold,
   },
-  content: {
-    flex: 1,
-    paddingHorizontal: 20,
+  searchContainer: {
+    paddingHorizontal: SIZES.spacing20,
+    paddingBottom: SIZES.spacing16,
+    backgroundColor: COLORS.background,
+    borderBottomLeftRadius: SIZES.radiusXl,
+    borderBottomRightRadius: SIZES.radiusXl,
+    ...SHADOWS.small,
   },
-  searchSection: {
-    marginTop: 24,
-    marginBottom: 32,
-  },
-  searchTitle: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    marginBottom: 16,
-    fontWeight: '500',
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.backgroundGray,
+    borderRadius: SIZES.radiusMd,
+    paddingHorizontal: SIZES.spacing12,
+    borderWidth: 1,
+    borderColor: COLORS.border,
   },
   searchInput: {
-    backgroundColor: '#1E1E1E',
-    color: '#FFFFFF',
-    padding: 16,
-    borderRadius: 12,
-    fontSize: 16,
-    borderWidth: 1,
-    borderColor: '#333',
+    flex: 1,
+    paddingVertical: SIZES.spacing12,
+    paddingLeft: SIZES.spacing8,
+    fontSize: SIZES.md,
+    color: COLORS.textPrimary,
   },
-  categoriesSection: {
-    marginBottom: 32,
+  section: {
+    paddingHorizontal: SIZES.spacing20,
+    marginTop: SIZES.spacing20,
   },
   sectionTitle: {
-    color: '#FFFFFF',
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 16,
+    fontSize: SIZES.lg,
+    color: COLORS.textPrimary,
+    ...FONTS.bold,
+    marginBottom: SIZES.spacing12,
   },
   categoriesGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'space-between',
+    gap: 12,
   },
   categoryCard: {
-    width: '48%',
-    backgroundColor: '#1E1E1E',
-    padding: 16,
-    borderRadius: 12,
+    width: '30%',
+    backgroundColor: COLORS.backgroundCard,
+    borderRadius: SIZES.radiusMd,
+    padding: SIZES.spacing12,
     alignItems: 'center',
-    marginBottom: 16,
     borderWidth: 1,
-    borderColor: '#333',
+    borderColor: COLORS.border,
+    ...SHADOWS.small,
   },
-  categoryIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+  categoryIconBox: {
+    width: 52,
+    height: 52,
+    borderRadius: SIZES.radiusMd,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: SIZES.spacing8,
   },
-  categoryIconText: {
-    fontSize: 20,
+  categoryEmoji: {
+    fontSize: 26,
   },
   categoryName: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '500',
+    fontSize: SIZES.xs,
+    color: COLORS.textPrimary,
+    ...FONTS.medium,
+    textAlign: 'center',
   },
-  featuredSection: {
-    marginBottom: 32,
+  loadingContainer: {
+    paddingVertical: SIZES.spacing32,
+    alignItems: 'center',
   },
-  featuredCard: {
-    backgroundColor: '#1E1E1E',
-    borderRadius: 16,
-    overflow: 'hidden',
-    marginBottom: 20,
+  serviceCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.backgroundCard,
+    borderRadius: SIZES.radiusMd,
+    padding: SIZES.spacing12,
+    marginBottom: SIZES.spacing10,
     borderWidth: 1,
-    borderColor: '#333',
+    borderColor: COLORS.border,
+    ...SHADOWS.small,
   },
-  featuredImage: {
+  serviceIcon: {
+    width: 52,
+    height: 52,
+    borderRadius: SIZES.radiusMd,
+    marginRight: SIZES.spacing12,
+    overflow: 'hidden',
+  },
+  serviceIconPlaceholder: {
     width: '100%',
-    height: 150,
-    resizeMode: 'cover',
+    height: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  featuredContent: {
-    padding: 20,
-  },
-  featuredTitle: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: 'bold',
-    marginBottom: 4,
-  },
-  featuredVendor: {
-    color: '#9E9E9E',
-    fontSize: 14,
-    marginBottom: 8,
+  serviceImage: {
+    width: '100%',
+    height: '100%',
   },
   ratingRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 16,
+    gap: 4,
+    marginTop: 2,
   },
-  rating: {
-    color: '#FF9500',
-    fontSize: 14,
-    fontWeight: '500',
+  ratingText: {
+    fontSize: SIZES.xs,
+    ...FONTS.bold,
+    color: COLORS.textPrimary,
   },
-  reviews: {
-    color: '#9E9E9E',
-    fontSize: 12,
-    marginLeft: 4,
-  },
-  packageSection: {
-    backgroundColor: '#2A2A2A',
-    padding: 16,
-    borderRadius: 8,
-    marginBottom: 16,
-  },
-  packageTitle: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '500',
-    marginBottom: 8,
-  },
-  price: {
-    color: '#FF3B30',
-    fontSize: 24,
-    fontWeight: 'bold',
-    marginBottom: 12,
-  },
-  serviceItem: {
-    color: '#CCCCCC',
-    fontSize: 12,
-    marginBottom: 4,
-  },
-  tabs: {
-    flexDirection: 'row',
-    marginBottom: 20,
-  },
-  tab: {
-    marginRight: 24,
-  },
-  activeTab: {
-    color: '#FF3B30',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  inactiveTab: {
-    color: '#9E9E9E',
-    fontSize: 16,
-  },
-  actionButtons: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  messageButton: {
+  serviceInfo: {
     flex: 1,
-    backgroundColor: '#2A2A2A',
-    paddingVertical: 14,
-    borderRadius: 8,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#FF3B30',
   },
-  messageButtonText: {
-    color: '#FF3B30',
-    fontSize: 16,
-    fontWeight: '600',
+  serviceName: {
+    fontSize: SIZES.md,
+    color: COLORS.textPrimary,
+    ...FONTS.semiBold,
   },
-  bookButton: {
-    flex: 1,
-    backgroundColor: '#FF3B30',
-    paddingVertical: 14,
-    borderRadius: 8,
-    alignItems: 'center',
+  serviceCategory: {
+    fontSize: SIZES.xs,
+    color: COLORS.primary,
+    ...FONTS.medium,
+    marginTop: SIZES.spacing2,
   },
-  bookButtonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '600',
+  serviceDesc: {
+    fontSize: SIZES.xs,
+    color: COLORS.textSecondary,
+    marginTop: SIZES.spacing4,
   },
 });
 

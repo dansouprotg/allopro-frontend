@@ -1,8 +1,135 @@
 {
-  "hello": "Hello",
-  "welcome": "Welcome to Allo Pro!",
-  "login": "Login",
-  "email": "Email",
-  "password": "Password",
-  "searchServices": "Search Services..."
+  "appName": "Allo Pro",
+  "tagline": "Find trusted professionals near you",
+
+  "auth": {
+    "welcomeBack": "Welcome Back",
+    "signInSubtitle": "Sign in to find trusted professionals",
+    "createAccount": "Create Account",
+    "joinCommunity": "Join the Allo Pro community",
+    "email": "Email",
+    "emailPlaceholder": "Enter your email",
+    "password": "Password",
+    "passwordPlaceholder": "Enter your password",
+    "confirmPassword": "Confirm Password",
+    "confirmPasswordPlaceholder": "Confirm your password",
+    "firstName": "First Name",
+    "firstNamePlaceholder": "First name",
+    "lastName": "Last Name",
+    "lastNamePlaceholder": "Last name",
+    "phone": "Phone",
+    "phonePlaceholder": "Phone number",
+    "forgotPassword": "Forgot password?",
+    "signIn": "Sign In",
+    "signingIn": "Signing in...",
+    "signUp": "Sign Up",
+    "creatingAccount": "Creating Account...",
+    "noAccount": "Don't have an account? Sign Up",
+    "hasAccount": "Already have an account? Sign In",
+    "or": "OR",
+    "accountType": "Account Type",
+    "client": "Client",
+    "vendor": "Service Provider",
+    "required": "Required"
+  },
+
+  "home": {
+    "hello": "Hello",
+    "whatService": "What service are you looking for?",
+    "searchPlaceholder": "Search services...",
+    "categories": "Categories",
+    "featuredServices": "Featured Services",
+    "seeAll": "See All",
+    "topProviders": "Top Providers",
+    "nearYou": "Near You",
+    "getStarted": "Get Started",
+    "bookNow": "Book Now"
+  },
+
+  "services": {
+    "title": "Services",
+    "searchPlaceholder": "Search services...",
+    "categories": "Categories",
+    "allServices": "All Services",
+    "plumbing": "Plumbing",
+    "electrical": "Electrical",
+    "carpentry": "Carpentry",
+    "painting": "Painting",
+    "cleaning": "Cleaning",
+    "gardening": "Gardening",
+    "moving": "Moving",
+    "repair": "Repair",
+    "hairBeauty": "Hair & Beauty",
+    "acRepair": "AC Repair",
+    "laundry": "Laundry",
+    "mechanic": "Mechanic"
+  },
+
+  "bookings": {
+    "title": "My Bookings",
+    "noBookings": "No bookings yet",
+    "noBookingsDesc": "Book a service to get started!",
+    "pending": "Pending",
+    "confirmed": "Confirmed",
+    "inProgress": "In Progress",
+    "completed": "Completed",
+    "cancelled": "Cancelled"
+  },
+
+  "profile": {
+    "title": "Profile",
+    "editProfile": "Edit Profile",
+    "language": "Language",
+    "english": "English",
+    "french": "Français",
+    "notifications": "Notifications",
+    "helpSupport": "Help & Support",
+    "about": "About Allo Pro",
+    "logout": "Log Out",
+    "logoutConfirm": "Are you sure you want to log out?",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "version": "Version"
+  },
+
+  "tabs": {
+    "home": "Home",
+    "services": "Services",
+    "bookings": "Bookings",
+    "messages": "Messages",
+    "profile": "Profile"
+  },
+
+  "common": {
+    "loading": "Loading...",
+    "error": "Error",
+    "success": "Success",
+    "retry": "Retry",
+    "ok": "OK",
+    "save": "Save",
+    "delete": "Delete",
+    "edit": "Edit",
+    "close": "Close",
+    "back": "Back",
+    "next": "Next",
+    "rating": "Rating",
+    "reviews": "Reviews",
+    "price": "Price",
+    "message": "Message",
+    "call": "Call",
+    "location": "Location",
+    "available": "Available",
+    "unavailable": "Unavailable",
+    "verified": "Verified"
+  },
+
+  "errors": {
+    "fillAllFields": "Please fill in all required fields",
+    "passwordMismatch": "Passwords do not match",
+    "passwordTooShort": "Password must be at least 6 characters",
+    "loginFailed": "Login failed. Please check your credentials.",
+    "registerFailed": "Registration failed. Please try again.",
+    "networkError": "Network error. Please check your connection.",
+    "somethingWrong": "Something went wrong. Please try again."
+  }
 }

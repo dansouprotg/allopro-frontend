@@ -8,103 +8,170 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
+  ActivityIndicator,
+  ScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import i18n from '../../utils/i18n';
-import { authService } from '../../services/authService';
+import { Languages, Briefcase, Mail, Lock, Eye, EyeOff } from 'lucide-react-native';
+import Toast from 'react-native-toast-message';
+import i18n, { setLanguage, getCurrentLanguage } from '../../utils/i18n';
+import { useAuth } from '../../store/authStore';
+import { COLORS, SIZES, SHADOWS, FONTS } from '../../constants/theme';
 
 const LoginScreen = ({ navigation }: any) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [currentLang, setCurrentLang] = useState(getCurrentLanguage());
+  const { login } = useAuth();
+
+  const toggleLanguage = async () => {
+    const newLang = currentLang === 'fr' ? 'en' : 'fr';
+    await setLanguage(newLang);
+    setCurrentLang(newLang);
+  };
 
   const handleLogin = async () => {
     if (!email || !password) {
-      Alert.alert('Error', 'Please fill in all fields');
+      Toast.show({
+        type: 'error',
+        text1: i18n.t('common.error'),
+        text2: i18n.t('errors.fillAllFields'),
+      });
       return;
     }
 
     setIsLoading(true);
     try {
-      const response = await authService.login({ email, password });
-      
-      setIsLoading(false);
-      
-      if (response.user) {
-        // Store user data (you might want to use AsyncStorage or state management)
-        // Navigate to main app after successful login
-        navigation.replace('Services');
-      } else {
-        Alert.alert('Error', 'Login failed. Invalid credentials.');
+      const result = await login(email, password);
+
+      if (!result.success) {
+        Toast.show({
+          type: 'error',
+          text1: i18n.t('common.error'),
+          text2: i18n.t('errors.loginFailed'),
+        });
       }
     } catch (error) {
+      Toast.show({
+        type: 'error',
+        text1: i18n.t('common.error'),
+        text2: i18n.t('errors.loginFailed'),
+      });
+    } finally {
       setIsLoading(false);
-      Alert.alert('Error', 'Login failed. Please check your credentials and try again.');
     }
   };
 
   return (
     <SafeAreaView style={styles.container}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <View style={styles.content}>
-          <View style={styles.header}>
-            <Text style={styles.title}>Welcome Back</Text>
-            <Text style={styles.subtitle}>Sign in to continue to Allo Pro</Text>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.keyboardView}
+      >
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+        >
+          {/* Language Toggle */}
+          <TouchableOpacity style={styles.langToggle} onPress={toggleLanguage}>
+            <Languages size={18} color={COLORS.primary} />
+            <Text style={styles.langToggleText}>
+              {currentLang === 'fr' ? 'EN' : 'FR'}
+            </Text>
+          </TouchableOpacity>
+
+          {/* Logo & Branding */}
+          <View style={styles.brandSection}>
+            <View style={styles.logoContainer}>
+              <Briefcase size={48} color={COLORS.white} />
+            </View>
+            <Text style={styles.appName}>Allo Pro</Text>
+            <Text style={styles.tagline}>{i18n.t('tagline')}</Text>
           </View>
 
+          {/* Welcome Text */}
+          <View style={styles.welcomeSection}>
+            <Text style={styles.title}>{i18n.t('auth.welcomeBack')}</Text>
+            <Text style={styles.subtitle}>{i18n.t('auth.signInSubtitle')}</Text>
+          </View>
+
+          {/* Form */}
           <View style={styles.form}>
             <View style={styles.inputContainer}>
-              <Text style={styles.label}>Email</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="Enter your email"
-                placeholderTextColor="#999"
-                value={email}
-                onChangeText={setEmail}
-                keyboardType="email-address"
-                autoCapitalize="none"
-              />
+              <Text style={styles.label}>{i18n.t('auth.email')}</Text>
+              <View style={styles.inputWrapper}>
+                <Mail size={20} color={COLORS.textMuted} style={styles.inputIcon} />
+                <TextInput
+                  style={styles.input}
+                  placeholder={i18n.t('auth.emailPlaceholder')}
+                  placeholderTextColor={COLORS.textMuted}
+                  value={email}
+                  onChangeText={setEmail}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                />
+              </View>
             </View>
 
             <View style={styles.inputContainer}>
-              <Text style={styles.label}>Password</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="Enter your password"
-                placeholderTextColor="#999"
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry
-              />
+              <Text style={styles.label}>{i18n.t('auth.password')}</Text>
+              <View style={styles.inputWrapper}>
+                <Lock size={20} color={COLORS.textMuted} style={styles.inputIcon} />
+                <TextInput
+                  style={styles.input}
+                  placeholder={i18n.t('auth.passwordPlaceholder')}
+                  placeholderTextColor={COLORS.textMuted}
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry={!showPassword}
+                />
+                <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={styles.eyeIcon}>
+                  {showPassword ? (
+                    <EyeOff size={20} color={COLORS.textMuted} />
+                  ) : (
+                    <Eye size={20} color={COLORS.textMuted} />
+                  )}
+                </TouchableOpacity>
+              </View>
             </View>
 
             <TouchableOpacity style={styles.forgotPassword}>
-              <Text style={styles.forgotPasswordText}>Forgot password?</Text>
+              <Text style={styles.forgotPasswordText}>{i18n.t('auth.forgotPassword')}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.loginButton, isLoading ? styles.disabledButton : null]}
+              style={[styles.loginButton, isLoading && styles.disabledButton]}
               onPress={handleLogin}
-              disabled={isLoading === true}
+              disabled={isLoading}
+              activeOpacity={0.8}
             >
-              <Text style={styles.loginButtonText}>
-                {isLoading ? 'Signing in...' : 'Sign In'}
-              </Text>
+              {isLoading ? (
+                <ActivityIndicator color={COLORS.white} size="small" />
+              ) : (
+                <Text style={styles.loginButtonText}>{i18n.t('auth.signIn')}</Text>
+              )}
             </TouchableOpacity>
 
             <View style={styles.divider}>
               <View style={styles.dividerLine} />
-              <Text style={styles.dividerText}>OR</Text>
+              <Text style={styles.dividerText}>{i18n.t('auth.or')}</Text>
               <View style={styles.dividerLine} />
             </View>
 
-            <TouchableOpacity style={styles.registerButton} onPress={() => navigation.replace('Register')}>
+            <TouchableOpacity
+              style={styles.registerButton}
+              onPress={() => navigation.replace('Register')}
+              activeOpacity={0.7}
+            >
               <Text style={styles.registerButtonText}>
-                Don't have an account? Sign Up
+                {i18n.t('auth.noAccount')}
               </Text>
             </TouchableOpacity>
           </View>
-        </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -113,94 +180,156 @@ const LoginScreen = ({ navigation }: any) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#121212',
+    backgroundColor: COLORS.background,
   },
-  content: {
+  keyboardView: {
     flex: 1,
-    padding: 24,
-    justifyContent: 'center',
   },
-  header: {
-    marginBottom: 40,
+  scrollContent: {
+    flexGrow: 1,
+    paddingHorizontal: SIZES.spacing24,
+    paddingBottom: SIZES.spacing32,
+  },
+  langToggle: {
+    flexDirection: 'row',
     alignItems: 'center',
+    alignSelf: 'flex-end',
+    backgroundColor: COLORS.primarySoft,
+    paddingHorizontal: SIZES.spacing12,
+    paddingVertical: SIZES.spacing6,
+    borderRadius: SIZES.radiusFull,
+    marginTop: SIZES.spacing12,
+    gap: 4,
+  },
+  langToggleText: {
+    color: COLORS.primary,
+    fontSize: SIZES.sm,
+    ...FONTS.semiBold,
+  },
+  brandSection: {
+    alignItems: 'center',
+    marginTop: SIZES.spacing32,
+    marginBottom: SIZES.spacing24,
+  },
+  logoContainer: {
+    width: 80,
+    height: 80,
+    borderRadius: SIZES.radiusXl,
+    backgroundColor: COLORS.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: SIZES.spacing12,
+    ...SHADOWS.large,
+  },
+  appName: {
+    fontSize: SIZES.title,
+    color: COLORS.primary,
+    ...FONTS.extraBold,
+    letterSpacing: -0.5,
+  },
+  tagline: {
+    fontSize: SIZES.md,
+    color: COLORS.textSecondary,
+    marginTop: SIZES.spacing4,
+    textAlign: 'center',
+  },
+  welcomeSection: {
+    marginBottom: SIZES.spacing24,
   },
   title: {
-    color: '#FFFFFF',
-    fontSize: 32,
-    fontWeight: 'bold',
-    marginBottom: 8,
-    textAlign: 'center',
+    fontSize: SIZES.xxl,
+    color: COLORS.textPrimary,
+    ...FONTS.bold,
+    marginBottom: SIZES.spacing4,
   },
   subtitle: {
-    color: '#9E9E9E',
-    fontSize: 16,
-    textAlign: 'center',
+    fontSize: SIZES.base,
+    color: COLORS.textSecondary,
   },
   form: {
     width: '100%',
   },
   inputContainer: {
-    marginBottom: 20,
+    marginBottom: SIZES.spacing16,
   },
   label: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    marginBottom: 8,
-    fontWeight: '500',
+    fontSize: SIZES.md,
+    color: COLORS.textPrimary,
+    ...FONTS.medium,
+    marginBottom: SIZES.spacing8,
+  },
+  inputWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.backgroundGray,
+    borderRadius: SIZES.radiusMd,
+    borderWidth: 1.5,
+    borderColor: COLORS.border,
+    paddingHorizontal: SIZES.spacing12,
+  },
+  inputIcon: {
+    marginRight: SIZES.spacing8,
   },
   input: {
-    backgroundColor: '#2A2A2A',
-    color: '#FFFFFF',
-    padding: 16,
-    borderRadius: 12,
-    fontSize: 16,
-    borderWidth: 2,
-    borderColor: '#444',
+    flex: 1,
+    color: COLORS.textPrimary,
+    paddingVertical: SIZES.spacing16,
+    fontSize: SIZES.base,
+  },
+  eyeIcon: {
+    padding: SIZES.spacing4,
   },
   forgotPassword: {
     alignSelf: 'flex-end',
-    marginBottom: 24,
+    marginBottom: SIZES.spacing24,
   },
   forgotPasswordText: {
-    color: '#FF3B30',
-    fontSize: 14,
+    color: COLORS.primary,
+    fontSize: SIZES.md,
+    ...FONTS.medium,
   },
   loginButton: {
-    backgroundColor: '#FF3B30',
-    paddingVertical: 16,
-    borderRadius: 12,
+    backgroundColor: COLORS.primary,
+    paddingVertical: SIZES.spacing16,
+    borderRadius: SIZES.radiusMd,
     alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: SIZES.spacing20,
+    ...SHADOWS.medium,
   },
   disabledButton: {
-    backgroundColor: '#666',
+    backgroundColor: COLORS.textMuted,
   },
   loginButtonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '600',
+    color: COLORS.white,
+    fontSize: SIZES.base,
+    ...FONTS.semiBold,
   },
   divider: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginVertical: 20,
+    marginVertical: SIZES.spacing16,
   },
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: '#333',
+    backgroundColor: COLORS.border,
   },
   dividerText: {
-    color: '#9E9E9E',
-    paddingHorizontal: 16,
-    fontSize: 14,
+    color: COLORS.textMuted,
+    paddingHorizontal: SIZES.spacing16,
+    fontSize: SIZES.md,
   },
   registerButton: {
     alignItems: 'center',
+    paddingVertical: SIZES.spacing12,
+    borderRadius: SIZES.radiusMd,
+    borderWidth: 1.5,
+    borderColor: COLORS.primary,
   },
   registerButtonText: {
-    color: '#FF3B30',
-    fontSize: 16,
+    color: COLORS.primary,
+    fontSize: SIZES.base,
+    ...FONTS.semiBold,
   },
 });
 

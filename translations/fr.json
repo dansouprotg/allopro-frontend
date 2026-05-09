@@ -1,8 +1,135 @@
 {
-  "hello": "Bonjour",
-  "welcome": "Bienvenue sur Allo Pro !",
-  "login": "Se connecter",
-  "email": "E-mail",
-  "password": "Mot de passe",
-  "searchServices": "Rechercher des services..."
+  "appName": "Allo Pro",
+  "tagline": "Trouvez des professionnels de confiance près de chez vous",
+
+  "auth": {
+    "welcomeBack": "Bon retour",
+    "signInSubtitle": "Connectez-vous pour trouver des professionnels",
+    "createAccount": "Créer un compte",
+    "joinCommunity": "Rejoignez la communauté Allo Pro",
+    "email": "E-mail",
+    "emailPlaceholder": "Entrez votre e-mail",
+    "password": "Mot de passe",
+    "passwordPlaceholder": "Entrez votre mot de passe",
+    "confirmPassword": "Confirmer le mot de passe",
+    "confirmPasswordPlaceholder": "Confirmez votre mot de passe",
+    "firstName": "Prénom",
+    "firstNamePlaceholder": "Prénom",
+    "lastName": "Nom de famille",
+    "lastNamePlaceholder": "Nom de famille",
+    "phone": "Téléphone",
+    "phonePlaceholder": "Numéro de téléphone",
+    "forgotPassword": "Mot de passe oublié ?",
+    "signIn": "Se connecter",
+    "signingIn": "Connexion en cours...",
+    "signUp": "S'inscrire",
+    "creatingAccount": "Création du compte...",
+    "noAccount": "Pas de compte ? Inscrivez-vous",
+    "hasAccount": "Déjà un compte ? Connectez-vous",
+    "or": "OU",
+    "accountType": "Type de compte",
+    "client": "Client",
+    "vendor": "Prestataire",
+    "required": "Obligatoire"
+  },
+
+  "home": {
+    "hello": "Bonjour",
+    "whatService": "Quel service recherchez-vous ?",
+    "searchPlaceholder": "Rechercher des services...",
+    "categories": "Catégories",
+    "featuredServices": "Services en vedette",
+    "seeAll": "Voir tout",
+    "topProviders": "Meilleurs prestataires",
+    "nearYou": "Près de chez vous",
+    "getStarted": "Commencer",
+    "bookNow": "Réserver"
+  },
+
+  "services": {
+    "title": "Services",
+    "searchPlaceholder": "Rechercher des services...",
+    "categories": "Catégories",
+    "allServices": "Tous les services",
+    "plumbing": "Plomberie",
+    "electrical": "Électricité",
+    "carpentry": "Menuiserie",
+    "painting": "Peinture",
+    "cleaning": "Nettoyage",
+    "gardening": "Jardinage",
+    "moving": "Déménagement",
+    "repair": "Réparation",
+    "hairBeauty": "Coiffure & Beauté",
+    "acRepair": "Climatisation",
+    "laundry": "Blanchisserie",
+    "mechanic": "Mécanique"
+  },
+
+  "bookings": {
+    "title": "Mes réservations",
+    "noBookings": "Aucune réservation",
+    "noBookingsDesc": "Réservez un service pour commencer !",
+    "pending": "En attente",
+    "confirmed": "Confirmée",
+    "inProgress": "En cours",
+    "completed": "Terminée",
+    "cancelled": "Annulée"
+  },
+
+  "profile": {
+    "title": "Profil",
+    "editProfile": "Modifier le profil",
+    "language": "Langue",
+    "english": "English",
+    "french": "Français",
+    "notifications": "Notifications",
+    "helpSupport": "Aide et support",
+    "about": "À propos d'Allo Pro",
+    "logout": "Se déconnecter",
+    "logoutConfirm": "Êtes-vous sûr de vouloir vous déconnecter ?",
+    "cancel": "Annuler",
+    "confirm": "Confirmer",
+    "version": "Version"
+  },
+
+  "tabs": {
+    "home": "Accueil",
+    "services": "Services",
+    "bookings": "Réservations",
+    "messages": "Messages",
+    "profile": "Profil"
+  },
+
+  "common": {
+    "loading": "Chargement...",
+    "error": "Erreur",
+    "success": "Succès",
+    "retry": "Réessayer",
+    "ok": "OK",
+    "save": "Enregistrer",
+    "delete": "Supprimer",
+    "edit": "Modifier",
+    "close": "Fermer",
+    "back": "Retour",
+    "next": "Suivant",
+    "rating": "Note",
+    "reviews": "Avis",
+    "price": "Prix",
+    "message": "Message",
+    "call": "Appeler",
+    "location": "Localisation",
+    "available": "Disponible",
+    "unavailable": "Indisponible",
+    "verified": "Vérifié"
+  },
+
+  "errors": {
+    "fillAllFields": "Veuillez remplir tous les champs obligatoires",
+    "passwordMismatch": "Les mots de passe ne correspondent pas",
+    "passwordTooShort": "Le mot de passe doit comporter au moins 6 caractères",
+    "loginFailed": "Échec de la connexion. Vérifiez vos identifiants.",
+    "registerFailed": "Échec de l'inscription. Veuillez réessayer.",
+    "networkError": "Erreur réseau. Vérifiez votre connexion.",
+    "somethingWrong": "Un problème est survenu. Veuillez réessayer."
+  }
 }

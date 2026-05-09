@@ -9,10 +9,14 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import i18n from '../../utils/i18n';
-import { authService } from '../../services/authService';
+import { Languages, Briefcase, User, Mail, Lock, Phone, Eye, EyeOff } from 'lucide-react-native';
+import Toast from 'react-native-toast-message';
+import i18n, { setLanguage, getCurrentLanguage } from '../../utils/i18n';
+import { useAuth } from '../../store/authStore';
+import { COLORS, SIZES, SHADOWS, FONTS } from '../../constants/theme';
 
 const RegisterScreen = ({ navigation }: any) => {
   const [formData, setFormData] = useState({
@@ -24,29 +28,50 @@ const RegisterScreen = ({ navigation }: any) => {
     confirmPassword: '',
     role: 'CLIENT',
   });
+  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [currentLang, setCurrentLang] = useState(getCurrentLanguage());
+  const { register } = useAuth();
+
+  const toggleLanguage = async () => {
+    const newLang = currentLang === 'fr' ? 'en' : 'fr';
+    await setLanguage(newLang);
+    setCurrentLang(newLang);
+  };
 
   const handleRegister = async () => {
-    const { firstName, lastName, email, phone, password, confirmPassword } = formData;
+    const { firstName, lastName, email, password, confirmPassword } = formData;
 
     if (!firstName || !lastName || !email || !password) {
-      Alert.alert('Error', 'Please fill in all required fields');
+      Toast.show({
+        type: 'error',
+        text1: i18n.t('common.error'),
+        text2: i18n.t('errors.fillAllFields'),
+      });
       return;
     }
 
     if (password !== confirmPassword) {
-      Alert.alert('Error', 'Passwords do not match');
+      Toast.show({
+        type: 'error',
+        text1: i18n.t('common.error'),
+        text2: i18n.t('errors.passwordMismatch'),
+      });
       return;
     }
 
     if (password.length < 6) {
-      Alert.alert('Error', 'Password must be at least 6 characters');
+      Toast.show({
+        type: 'error',
+        text1: i18n.t('common.error'),
+        text2: i18n.t('errors.passwordTooShort'),
+      });
       return;
     }
 
     setIsLoading(true);
     try {
-      const response = await authService.register({
+      const result = await register({
         firstName: formData.firstName,
         lastName: formData.lastName,
         email: formData.email,
@@ -54,22 +79,29 @@ const RegisterScreen = ({ navigation }: any) => {
         password: formData.password,
         role: formData.role,
       });
-      
-      setIsLoading(false);
-      
-      if (response.user) {
-        Alert.alert('Success', 'Account created successfully!', [
-          {
-            text: 'OK',
-            onPress: () => navigation.replace('Login'),
-          },
-        ]);
+
+      if (result.success) {
+        Toast.show({
+          type: 'success',
+          text1: i18n.t('common.success'),
+          text2: i18n.t('auth.createAccount') + ' ✓',
+        });
+        navigation.replace('Login');
       } else {
-        Alert.alert('Error', 'Registration failed. Please try again.');
+        Toast.show({
+          type: 'error',
+          text1: i18n.t('common.error'),
+          text2: result.error || i18n.t('errors.registerFailed'),
+        });
       }
     } catch (error) {
+      Toast.show({
+        type: 'error',
+        text1: i18n.t('common.error'),
+        text2: i18n.t('errors.registerFailed'),
+      });
+    } finally {
       setIsLoading(false);
-      Alert.alert('Error', 'Registration failed. Please check your information and try again.');
     }
   };
 
@@ -79,147 +111,209 @@ const RegisterScreen = ({ navigation }: any) => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <ScrollView showsVerticalScrollIndicator={false}>
-          <View style={styles.content}>
-            <View style={styles.header}>
-              <Text style={styles.title}>Create Account</Text>
-              <Text style={styles.subtitle}>Join Allo Pro community</Text>
-            </View>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.keyboardView}
+      >
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+        >
+          {/* Language Toggle */}
+          <TouchableOpacity style={styles.langToggle} onPress={toggleLanguage}>
+            <Languages size={18} color={COLORS.primary} />
+            <Text style={styles.langToggleText}>
+              {currentLang === 'fr' ? 'EN' : 'FR'}
+            </Text>
+          </TouchableOpacity>
 
-            <View style={styles.form}>
-              <View style={styles.row}>
-                <View style={styles.halfInput}>
-                  <Text style={styles.label}>First Name</Text>
+          {/* Header */}
+          <View style={styles.header}>
+            <View style={styles.logoContainer}>
+              <Briefcase size={36} color={COLORS.white} />
+            </View>
+            <Text style={styles.title}>{i18n.t('auth.createAccount')}</Text>
+            <Text style={styles.subtitle}>{i18n.t('auth.joinCommunity')}</Text>
+          </View>
+
+          {/* Form */}
+          <View style={styles.form}>
+            {/* Name Row */}
+            <View style={styles.row}>
+              <View style={styles.halfInput}>
+                <Text style={styles.label}>{i18n.t('auth.firstName')}</Text>
+                <View style={styles.inputWrapper}>
+                  <User size={18} color={COLORS.textMuted} style={styles.inputIcon} />
                   <TextInput
                     style={styles.input}
-                    placeholder="First name"
-                    placeholderTextColor="#999"
+                    placeholder={i18n.t('auth.firstNamePlaceholder')}
+                    placeholderTextColor={COLORS.textMuted}
                     value={formData.firstName}
-                    onChangeText={(value) => updateFormData('firstName', value)}
-                  />
-                </View>
-                <View style={styles.halfInput}>
-                  <Text style={styles.label}>Last Name</Text>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="Last name"
-                    placeholderTextColor="#999"
-                    value={formData.lastName}
-                    onChangeText={(value) => updateFormData('lastName', value)}
+                    onChangeText={(v) => updateFormData('firstName', v)}
                   />
                 </View>
               </View>
+              <View style={styles.halfInput}>
+                <Text style={styles.label}>{i18n.t('auth.lastName')}</Text>
+                <View style={styles.inputWrapper}>
+                  <TextInput
+                    style={[styles.input, { paddingLeft: SIZES.spacing12 }]}
+                    placeholder={i18n.t('auth.lastNamePlaceholder')}
+                    placeholderTextColor={COLORS.textMuted}
+                    value={formData.lastName}
+                    onChangeText={(v) => updateFormData('lastName', v)}
+                  />
+                </View>
+              </View>
+            </View>
 
-              <View style={styles.fullInput}>
-                <Text style={styles.label}>Email *</Text>
+            {/* Email */}
+            <View style={styles.fullInput}>
+              <Text style={styles.label}>{i18n.t('auth.email')} *</Text>
+              <View style={styles.inputWrapper}>
+                <Mail size={18} color={COLORS.textMuted} style={styles.inputIcon} />
                 <TextInput
                   style={styles.input}
-                  placeholder="Enter your email"
-                  placeholderTextColor="#999"
+                  placeholder={i18n.t('auth.emailPlaceholder')}
+                  placeholderTextColor={COLORS.textMuted}
                   value={formData.email}
-                  onChangeText={(value) => updateFormData('email', value)}
+                  onChangeText={(v) => updateFormData('email', v)}
                   keyboardType="email-address"
                   autoCapitalize="none"
                 />
               </View>
+            </View>
 
-              <View style={styles.fullInput}>
-                <Text style={styles.label}>Phone</Text>
+            {/* Phone */}
+            <View style={styles.fullInput}>
+              <Text style={styles.label}>{i18n.t('auth.phone')}</Text>
+              <View style={styles.inputWrapper}>
+                <Phone size={18} color={COLORS.textMuted} style={styles.inputIcon} />
                 <TextInput
                   style={styles.input}
-                  placeholder="Phone number"
-                  placeholderTextColor="#999"
+                  placeholder={i18n.t('auth.phonePlaceholder')}
+                  placeholderTextColor={COLORS.textMuted}
                   value={formData.phone}
-                  onChangeText={(value) => updateFormData('phone', value)}
+                  onChangeText={(v) => updateFormData('phone', v)}
                   keyboardType="phone-pad"
                 />
               </View>
-
-              <View style={styles.fullInput}>
-                <Text style={styles.label}>Password *</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="Create password"
-                  placeholderTextColor="#999"
-                  value={formData.password}
-                  onChangeText={(value) => updateFormData('password', value)}
-                  secureTextEntry
-                />
-              </View>
-
-              <View style={styles.fullInput}>
-                <Text style={styles.label}>Confirm Password *</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="Confirm password"
-                  placeholderTextColor="#999"
-                  value={formData.confirmPassword}
-                  onChangeText={(value) => updateFormData('confirmPassword', value)}
-                  secureTextEntry
-                />
-              </View>
-
-              <View style={styles.fullInput}>
-                <Text style={styles.label}>Account Type</Text>
-                <View style={styles.roleButtons}>
-                  <TouchableOpacity
-                    style={[
-                      styles.roleButton,
-                      formData.role === 'CLIENT' && styles.activeRoleButton,
-                    ]}
-                    onPress={() => updateFormData('role', 'CLIENT')}
-                  >
-                    <Text
-                      style={[
-                        styles.roleButtonText,
-                        formData.role === 'CLIENT' && styles.activeRoleButtonText,
-                      ]}
-                    >
-                      Client
-                    </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[
-                      styles.roleButton,
-                      formData.role === 'VENDOR' && styles.activeRoleButton,
-                    ]}
-                    onPress={() => updateFormData('role', 'VENDOR')}
-                  >
-                    <Text
-                      style={[
-                        styles.roleButtonText,
-                        formData.role === 'VENDOR' && styles.activeRoleButtonText,
-                      ]}
-                    >
-                      Vendor
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-
-              <TouchableOpacity
-                style={[styles.registerButton, isLoading && styles.disabledButton]}
-                onPress={handleRegister}
-                disabled={isLoading}
-              >
-                <Text style={styles.registerButtonText}>
-                  {isLoading ? 'Creating Account...' : 'Create Account'}
-                </Text>
-              </TouchableOpacity>
-
-              <View style={styles.divider}>
-                <View style={styles.dividerLine} />
-                <Text style={styles.dividerText}>OR</Text>
-                <View style={styles.dividerLine} />
-              </View>
-
-              <TouchableOpacity style={styles.loginButton} onPress={() => navigation.replace('Login')}>
-                <Text style={styles.loginButtonText}>
-                  Already have an account? Sign In
-                </Text>
-              </TouchableOpacity>
             </View>
+
+            {/* Password */}
+            <View style={styles.fullInput}>
+              <Text style={styles.label}>{i18n.t('auth.password')} *</Text>
+              <View style={styles.inputWrapper}>
+                <Lock size={18} color={COLORS.textMuted} style={styles.inputIcon} />
+                <TextInput
+                  style={styles.input}
+                  placeholder={i18n.t('auth.passwordPlaceholder')}
+                  placeholderTextColor={COLORS.textMuted}
+                  value={formData.password}
+                  onChangeText={(v) => updateFormData('password', v)}
+                  secureTextEntry={!showPassword}
+                />
+                <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={styles.eyeIcon}>
+                  {showPassword ? <EyeOff size={18} color={COLORS.textMuted} /> : <Eye size={18} color={COLORS.textMuted} />}
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* Confirm Password */}
+            <View style={styles.fullInput}>
+              <Text style={styles.label}>{i18n.t('auth.confirmPassword')} *</Text>
+              <View style={styles.inputWrapper}>
+                <Lock size={18} color={COLORS.textMuted} style={styles.inputIcon} />
+                <TextInput
+                  style={styles.input}
+                  placeholder={i18n.t('auth.confirmPasswordPlaceholder')}
+                  placeholderTextColor={COLORS.textMuted}
+                  value={formData.confirmPassword}
+                  onChangeText={(v) => updateFormData('confirmPassword', v)}
+                  secureTextEntry={!showPassword}
+                />
+              </View>
+            </View>
+
+            {/* Account Type */}
+            <View style={styles.fullInput}>
+              <Text style={styles.label}>{i18n.t('auth.accountType')}</Text>
+              <View style={styles.roleButtons}>
+                <TouchableOpacity
+                  style={[
+                    styles.roleButton,
+                    formData.role === 'CLIENT' && styles.activeRoleButton,
+                  ]}
+                  onPress={() => updateFormData('role', 'CLIENT')}
+                  activeOpacity={0.7}
+                >
+                  <User
+                    size={20}
+                    color={formData.role === 'CLIENT' ? COLORS.white : COLORS.textSecondary}
+                  />
+                  <Text
+                    style={[
+                      styles.roleButtonText,
+                      formData.role === 'CLIENT' && styles.activeRoleButtonText,
+                    ]}
+                  >
+                    {i18n.t('auth.client')}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[
+                    styles.roleButton,
+                    formData.role === 'VENDOR' && styles.activeRoleButton,
+                  ]}
+                  onPress={() => updateFormData('role', 'VENDOR')}
+                  activeOpacity={0.7}
+                >
+                  <Briefcase
+                    size={20}
+                    color={formData.role === 'VENDOR' ? COLORS.white : COLORS.textSecondary}
+                  />
+                  <Text
+                    style={[
+                      styles.roleButtonText,
+                      formData.role === 'VENDOR' && styles.activeRoleButtonText,
+                    ]}
+                  >
+                    {i18n.t('auth.vendor')}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* Submit */}
+            <TouchableOpacity
+              style={[styles.registerBtn, isLoading && styles.disabledButton]}
+              onPress={handleRegister}
+              disabled={isLoading}
+              activeOpacity={0.8}
+            >
+              {isLoading ? (
+                <ActivityIndicator color={COLORS.white} size="small" />
+              ) : (
+                <Text style={styles.registerBtnText}>{i18n.t('auth.signUp')}</Text>
+              )}
+            </TouchableOpacity>
+
+            <View style={styles.divider}>
+              <View style={styles.dividerLine} />
+              <Text style={styles.dividerText}>{i18n.t('auth.or')}</Text>
+              <View style={styles.dividerLine} />
+            </View>
+
+            <TouchableOpacity
+              style={styles.loginButton}
+              onPress={() => navigation.replace('Login')}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.loginButtonText}>
+                {i18n.t('auth.hasAccount')}
+              </Text>
+            </TouchableOpacity>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -230,28 +324,56 @@ const RegisterScreen = ({ navigation }: any) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#121212',
+    backgroundColor: COLORS.background,
   },
-  content: {
-    padding: 20,
-    justifyContent: 'center',
+  keyboardView: {
+    flex: 1,
+  },
+  scrollContent: {
     flexGrow: 1,
+    paddingHorizontal: SIZES.spacing24,
+    paddingBottom: SIZES.spacing32,
+  },
+  langToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-end',
+    backgroundColor: COLORS.primarySoft,
+    paddingHorizontal: SIZES.spacing12,
+    paddingVertical: SIZES.spacing6,
+    borderRadius: SIZES.radiusFull,
+    marginTop: SIZES.spacing12,
+    gap: 4,
+  },
+  langToggleText: {
+    color: COLORS.primary,
+    fontSize: SIZES.sm,
+    ...FONTS.semiBold,
   },
   header: {
-    marginBottom: 30,
     alignItems: 'center',
+    marginTop: SIZES.spacing20,
+    marginBottom: SIZES.spacing24,
+  },
+  logoContainer: {
+    width: 64,
+    height: 64,
+    borderRadius: SIZES.radiusLg,
+    backgroundColor: COLORS.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: SIZES.spacing12,
+    ...SHADOWS.medium,
   },
   title: {
-    color: '#FFFFFF',
-    fontSize: 28,
-    fontWeight: 'bold',
-    marginBottom: 8,
-    textAlign: 'center',
+    fontSize: SIZES.xxl,
+    color: COLORS.textPrimary,
+    ...FONTS.bold,
+    marginBottom: SIZES.spacing4,
   },
   subtitle: {
-    color: '#9E9E9E',
-    fontSize: 16,
-    textAlign: 'center',
+    fontSize: SIZES.md,
+    color: COLORS.textSecondary,
   },
   form: {
     width: '100%',
@@ -259,28 +381,40 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 16,
+    marginBottom: SIZES.spacing16,
   },
   halfInput: {
     width: '48%',
   },
   fullInput: {
-    marginBottom: 16,
+    marginBottom: SIZES.spacing16,
   },
   label: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    marginBottom: 8,
-    fontWeight: '500',
+    fontSize: SIZES.md,
+    color: COLORS.textPrimary,
+    ...FONTS.medium,
+    marginBottom: SIZES.spacing6,
+  },
+  inputWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.backgroundGray,
+    borderRadius: SIZES.radiusMd,
+    borderWidth: 1.5,
+    borderColor: COLORS.border,
+    paddingHorizontal: SIZES.spacing10,
+  },
+  inputIcon: {
+    marginRight: SIZES.spacing6,
   },
   input: {
-    backgroundColor: '#2A2A2A',
-    color: '#FFFFFF',
-    padding: 16,
-    borderRadius: 8,
-    fontSize: 16,
-    borderWidth: 2,
-    borderColor: '#444',
+    flex: 1,
+    color: COLORS.textPrimary,
+    paddingVertical: SIZES.spacing12,
+    fontSize: SIZES.md,
+  },
+  eyeIcon: {
+    padding: SIZES.spacing4,
   },
   roleButtons: {
     flexDirection: 'row',
@@ -288,63 +422,70 @@ const styles = StyleSheet.create({
   },
   roleButton: {
     flex: 1,
-    backgroundColor: '#2A2A2A',
-    paddingVertical: 12,
-    borderRadius: 8,
+    flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 2,
-    borderColor: '#444',
+    justifyContent: 'center',
+    backgroundColor: COLORS.backgroundGray,
+    paddingVertical: SIZES.spacing12,
+    borderRadius: SIZES.radiusMd,
+    borderWidth: 1.5,
+    borderColor: COLORS.border,
+    gap: 8,
   },
   activeRoleButton: {
-    backgroundColor: '#FF3B30',
-    borderColor: '#FF3B30',
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
   },
   roleButtonText: {
-    color: '#9E9E9E',
-    fontSize: 16,
-    fontWeight: '500',
+    color: COLORS.textSecondary,
+    fontSize: SIZES.md,
+    ...FONTS.medium,
   },
   activeRoleButtonText: {
-    color: '#FFFFFF',
+    color: COLORS.white,
   },
-  registerButton: {
-    backgroundColor: '#FF3B30',
-    paddingVertical: 16,
-    borderRadius: 8,
+  registerBtn: {
+    backgroundColor: COLORS.primary,
+    paddingVertical: SIZES.spacing16,
+    borderRadius: SIZES.radiusMd,
     alignItems: 'center',
-    marginBottom: 24,
-    marginTop: 8,
+    marginTop: SIZES.spacing8,
+    ...SHADOWS.medium,
   },
   disabledButton: {
-    backgroundColor: '#666',
+    backgroundColor: COLORS.textMuted,
   },
-  registerButtonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '600',
+  registerBtnText: {
+    color: COLORS.white,
+    fontSize: SIZES.base,
+    ...FONTS.semiBold,
   },
   divider: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginVertical: 20,
+    marginVertical: SIZES.spacing16,
   },
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: '#333',
+    backgroundColor: COLORS.border,
   },
   dividerText: {
-    color: '#9E9E9E',
-    paddingHorizontal: 16,
-    fontSize: 14,
+    color: COLORS.textMuted,
+    paddingHorizontal: SIZES.spacing16,
+    fontSize: SIZES.md,
   },
   loginButton: {
     alignItems: 'center',
-    paddingVertical: 12,
+    paddingVertical: SIZES.spacing12,
+    borderRadius: SIZES.radiusMd,
+    borderWidth: 1.5,
+    borderColor: COLORS.primary,
   },
   loginButtonText: {
-    color: '#FF3B30',
-    fontSize: 16,
+    color: COLORS.primary,
+    fontSize: SIZES.base,
+    ...FONTS.semiBold,
   },
 });
 

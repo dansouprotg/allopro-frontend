@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { StatusBar, View, Text } from 'react-native';
+import { StatusBar, View, ActivityIndicator } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import i18n, { initLanguage } from './utils/i18n';
+import Toast from 'react-native-toast-message';
+import { initLanguage } from './utils/i18n';
 import AppNavigator from './navigation/AppNavigator';
+import { AuthProvider } from './store/authStore';
+import { COLORS } from './constants/theme';
 
 export default function App() {
   const [isLanguageLoaded, setIsLanguageLoaded] = useState(false);
@@ -11,10 +14,10 @@ export default function App() {
     const loadLanguage = async () => {
       try {
         await initLanguage();
-        setIsLanguageLoaded(true);
       } catch (error) {
         console.error('Language initialization failed:', error);
-        setIsLanguageLoaded(true); // Continue even if language fails
+      } finally {
+        setIsLanguageLoaded(true);
       }
     };
     loadLanguage();
@@ -23,9 +26,9 @@ export default function App() {
   if (!isLanguageLoaded) {
     return (
       <SafeAreaProvider>
-        <View style={{ flex: 1, backgroundColor: '#121212', justifyContent: 'center', alignItems: 'center' }}>
-          <StatusBar barStyle="light-content" backgroundColor="#121212" />
-          <Text style={{ color: '#FFFFFF', fontSize: 18 }}>Chargement...</Text>
+        <View style={{ flex: 1, backgroundColor: COLORS.background, justifyContent: 'center', alignItems: 'center' }}>
+          <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
+          <ActivityIndicator size="large" color={COLORS.primary} />
         </View>
       </SafeAreaProvider>
     );
@@ -33,8 +36,11 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar barStyle="light-content" backgroundColor="#121212" />
-      <AppNavigator />
+      <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
+      <AuthProvider>
+        <AppNavigator />
+      </AuthProvider>
+      <Toast />
     </SafeAreaProvider>
   );
 }

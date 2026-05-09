@@ -25,6 +25,9 @@ export const API_ENDPOINTS = {
   // Admin endpoints
   ADMIN_DISPUTES: '/api/admin/disputes',
   ADMIN_VERIFY_VENDOR: '/api/admin/vendors/verify',
+  
+  // Vendor search
+  VENDORS: '/api/vendors',
 } as const;
 
 // Helper function to create full API URLs
