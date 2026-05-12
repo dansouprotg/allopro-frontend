@@ -2,6 +2,17 @@
   "appName": "Allo Pro",
   "tagline": "Trouvez des professionnels de confiance près de chez vous",
 
+  "welcome": {
+    "getStarted": "Commencer",
+    "alreadyHaveAccount": "Déjà un compte ? Connectez-vous",
+    "featureVerifiedTitle": "Professionnels vérifiés",
+    "featureVerifiedDesc": "Chaque prestataire est vérifié pour votre tranquillité d'esprit",
+    "featureRatedTitle": "Services les mieux notés",
+    "featureRatedDesc": "Choisissez parmi les professionnels les mieux notés de votre région",
+    "featureQuickTitle": "Réservation rapide",
+    "featureQuickDesc": "Réservez des services en quelques secondes et obtenez une confirmation instantanée"
+  },
+
   "auth": {
     "welcomeBack": "Bon retour",
     "signInSubtitle": "Connectez-vous pour trouver des professionnels",

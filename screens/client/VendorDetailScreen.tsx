@@ -196,15 +196,15 @@ const VendorDetailScreen = ({ route, navigation }: any) => {
             <View style={styles.paymentSummary}>
               <View style={styles.paymentRow}>
                 <Text style={styles.paymentLabel}>Service Matching Fee</Text>
-                <Text style={styles.paymentValue}>₦1,500.00</Text>
+                <Text style={styles.paymentValue}>1,500 CFA</Text>
               </View>
               <View style={styles.paymentRow}>
                 <Text style={styles.paymentLabel}>VAT</Text>
-                <Text style={styles.paymentValue}>₦112.50</Text>
+                <Text style={styles.paymentValue}>112 CFA</Text>
               </View>
               <View style={[styles.paymentRow, styles.totalRow]}>
                 <Text style={styles.totalLabel}>Total</Text>
-                <Text style={styles.totalValue}>₦1,612.50</Text>
+                <Text style={styles.totalValue}>1,612 CFA</Text>
               </View>
             </View>
 

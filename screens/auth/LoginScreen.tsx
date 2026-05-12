@@ -10,9 +10,10 @@ import {
   Platform,
   ActivityIndicator,
   ScrollView,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Languages, Briefcase, Mail, Lock, Eye, EyeOff } from 'lucide-react-native';
+import { Languages, Mail, Lock, Eye, EyeOff } from 'lucide-react-native';
 import Toast from 'react-native-toast-message';
 import i18n, { setLanguage, getCurrentLanguage } from '../../utils/i18n';
 import { useAuth } from '../../store/authStore';
@@ -86,7 +87,11 @@ const LoginScreen = ({ navigation }: any) => {
           {/* Logo & Branding */}
           <View style={styles.brandSection}>
             <View style={styles.logoContainer}>
-              <Briefcase size={48} color={COLORS.white} />
+              <Image
+                source={require('../../assets/allo-logo.png')}
+                style={styles.logoImage}
+                resizeMode="contain"
+              />
             </View>
             <Text style={styles.appName}>Allo Pro</Text>
             <Text style={styles.tagline}>{i18n.t('tagline')}</Text>
@@ -212,14 +217,15 @@ const styles = StyleSheet.create({
     marginBottom: SIZES.spacing24,
   },
   logoContainer: {
-    width: 80,
-    height: 80,
-    borderRadius: SIZES.radiusXl,
-    backgroundColor: COLORS.primary,
+    width: 90,
+    height: 90,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: SIZES.spacing12,
-    ...SHADOWS.large,
+  },
+  logoImage: {
+    width: 90,
+    height: 90,
   },
   appName: {
     fontSize: SIZES.title,

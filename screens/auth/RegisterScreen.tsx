@@ -10,6 +10,7 @@ import {
   Platform,
   ScrollView,
   ActivityIndicator,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Languages, Briefcase, User, Mail, Lock, Phone, Eye, EyeOff } from 'lucide-react-native';
@@ -131,7 +132,11 @@ const RegisterScreen = ({ navigation }: any) => {
           {/* Header */}
           <View style={styles.header}>
             <View style={styles.logoContainer}>
-              <Briefcase size={36} color={COLORS.white} />
+              <Image
+                source={require('../../assets/allo-logo.png')}
+                style={styles.logoImage}
+                resizeMode="contain"
+              />
             </View>
             <Text style={styles.title}>{i18n.t('auth.createAccount')}</Text>
             <Text style={styles.subtitle}>{i18n.t('auth.joinCommunity')}</Text>
@@ -356,14 +361,15 @@ const styles = StyleSheet.create({
     marginBottom: SIZES.spacing24,
   },
   logoContainer: {
-    width: 64,
-    height: 64,
-    borderRadius: SIZES.radiusLg,
-    backgroundColor: COLORS.primary,
+    width: 70,
+    height: 70,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: SIZES.spacing12,
-    ...SHADOWS.medium,
+  },
+  logoImage: {
+    width: 70,
+    height: 70,
   },
   title: {
     fontSize: SIZES.xxl,

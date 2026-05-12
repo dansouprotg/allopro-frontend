@@ -2,6 +2,17 @@
   "appName": "Allo Pro",
   "tagline": "Find trusted professionals near you",
 
+  "welcome": {
+    "getStarted": "Get Started",
+    "alreadyHaveAccount": "Already have an account? Sign In",
+    "featureVerifiedTitle": "Verified Professionals",
+    "featureVerifiedDesc": "Every provider is vetted and verified for your peace of mind",
+    "featureRatedTitle": "Top Rated Services",
+    "featureRatedDesc": "Choose from the best-rated professionals in your area",
+    "featureQuickTitle": "Quick Booking",
+    "featureQuickDesc": "Book services in seconds and get instant confirmation"
+  },
+
   "auth": {
     "welcomeBack": "Welcome Back",
     "signInSubtitle": "Sign in to find trusted professionals",

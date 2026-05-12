@@ -7,21 +7,86 @@ import {
   StatusBar,
   ScrollView,
   RefreshControl,
+  Image,
+  Modal,
+  Alert
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CalendarOff, Search } from 'lucide-react-native';
+import { CalendarOff, Search, QrCode, X, MessageCircle, Clock, MapPin, CheckCircle2 } from 'lucide-react-native';
+import { CameraView, useCameraPermissions } from 'expo-camera';
 import i18n from '../../utils/i18n';
+import { API_ENDPOINTS, createApiUrl } from '../../services/api';
 import { COLORS, SIZES, SHADOWS, FONTS } from '../../constants/theme';
+
+
 
 const TABS = ['all', 'pending', 'confirmed', 'inProgress', 'completed'];
 
-const BookingsScreen = () => {
+const BookingsScreen = ({ navigation }: any) => {
   const [activeTab, setActiveTab] = useState('all');
   const [refreshing, setRefreshing] = useState(false);
+  const [showScanner, setShowScanner] = useState(false);
+  const [permission, requestPermission] = useCameraPermissions();
+  const [scanned, setScanned] = useState(false);
+  const [currentBooking, setCurrentBooking] = useState<any>(null);
+  const [showSuccess, setShowSuccess] = useState(false);
+  const [successStatus, setSuccessStatus] = useState('');
+
+
+
+  // Mock data for demo
+  const [bookings, setBookings] = useState([
+    {
+      id: '1',
+      vendorName: 'Kofi Mensah',
+      service: 'Plumbing Repair',
+      status: 'CONFIRMED',
+      date: 'Today, 2:00 PM',
+      price: '5,500 CFA',
+      address: 'Avenue de la Paix, Lomé',
+    }
+  ]);
 
   const onRefresh = () => {
     setRefreshing(true);
     setTimeout(() => setRefreshing(false), 1000);
+  };
+
+  const handleScanPress = async (booking: any) => {
+    setCurrentBooking(booking);
+    const { status } = await requestPermission();
+    setShowScanner(status === 'granted');
+  };
+
+  const handleBarCodeScanned = async ({ type, data }: any) => {
+    setScanned(true);
+    setShowScanner(false);
+    
+    // Logic for start/end
+    const nextStatus = currentBooking.status === 'CONFIRMED' ? 'IN_PROGRESS' : 'COMPLETED';
+    
+    try {
+      // Sync with backend
+      await fetch(createApiUrl(`${API_ENDPOINTS.BOOKINGS}/${currentBooking.id}`), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+
+      setBookings(prev => prev.map(b => b.id === currentBooking.id ? { ...b, status: nextStatus } : b));
+      setSuccessStatus(nextStatus);
+      setShowSuccess(true);
+      
+      // Auto close success after 3s
+      setTimeout(() => {
+        setShowSuccess(false);
+        setScanned(false);
+      }, 3000);
+    } catch (error) {
+      console.log('Error updating status:', error);
+      Alert.alert("Error", "Failed to update job status. Please try again.");
+      setScanned(false);
+    }
   };
 
   const getTabLabel = (tab: string) => {
@@ -70,18 +135,151 @@ const BookingsScreen = () => {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[COLORS.primary]} />
         }
       >
-        {/* Empty State */}
-        <View style={styles.emptyState}>
-          <View style={styles.emptyIconContainer}>
-            <CalendarOff size={64} color={COLORS.primaryLight} />
+        {/* Booking List */}
+        {bookings.length > 0 ? (
+          bookings.map((booking) => (
+            <View key={booking.id} style={styles.bookingCard}>
+              <View style={styles.cardHeader}>
+                <View>
+                  <Text style={styles.vendorName}>{booking.vendorName}</Text>
+                  <Text style={styles.serviceText}>{booking.service}</Text>
+                </View>
+                <View style={[styles.statusBadge, { backgroundColor: getStatusColor(booking.status) }]}>
+                  <Text style={styles.statusText}>{booking.status}</Text>
+                </View>
+              </View>
+
+              <View style={styles.detailsRow}>
+                <View style={styles.detailItem}>
+                  <Clock size={16} color={COLORS.textMuted} />
+                  <Text style={styles.detailText}>{booking.date}</Text>
+                </View>
+                <View style={styles.detailItem}>
+                  <MapPin size={16} color={COLORS.textMuted} />
+                  <Text style={styles.detailText} numberOfLines={1}>{booking.address}</Text>
+                </View>
+              </View>
+
+              <View style={styles.cardFooter}>
+                <Text style={styles.priceText}>{booking.price}</Text>
+                <View style={styles.actionButtons}>
+                  <TouchableOpacity 
+                    style={styles.chatBtn}
+                    onPress={() => navigation.navigate('Chat', { 
+                      recipientName: booking.vendorName,
+                      bookingId: booking.id 
+                    })}
+                  >
+                    <MessageCircle size={18} color={COLORS.primary} />
+                  </TouchableOpacity>
+                  
+                  {booking.status === 'CONFIRMED' && (
+                    <TouchableOpacity 
+                      style={styles.scanBtn}
+                      onPress={() => handleScanPress(booking)}
+                    >
+                      <QrCode size={18} color={COLORS.white} />
+                      <Text style={styles.scanBtnText}>Start Job</Text>
+                    </TouchableOpacity>
+                  )}
+
+                  {booking.status === 'IN_PROGRESS' && (
+                    <TouchableOpacity 
+                      style={[styles.scanBtn, { backgroundColor: COLORS.success }]}
+                      onPress={() => handleScanPress(booking)}
+                    >
+                      <CheckCircle2 size={18} color={COLORS.white} />
+                      <Text style={styles.scanBtnText}>End Job</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+              </View>
+            </View>
+          ))
+        ) : (
+          /* Empty State */
+          <View style={styles.emptyState}>
+            <View style={styles.emptyIconContainer}>
+              <CalendarOff size={64} color={COLORS.primaryLight} />
+            </View>
+            <Text style={styles.emptyTitle}>{i18n.t('bookings.noBookings')}</Text>
+            <Text style={styles.emptySubtitle}>{i18n.t('bookings.noBookingsDesc')}</Text>
+            <TouchableOpacity style={styles.emptyButton} activeOpacity={0.8}>
+              <Search size={18} color={COLORS.white} />
+              <Text style={styles.emptyButtonText}>{i18n.t('home.getStarted')}</Text>
+            </TouchableOpacity>
           </View>
-          <Text style={styles.emptyTitle}>{i18n.t('bookings.noBookings')}</Text>
-          <Text style={styles.emptySubtitle}>{i18n.t('bookings.noBookingsDesc')}</Text>
-          <TouchableOpacity style={styles.emptyButton} activeOpacity={0.8}>
-            <Search size={18} color={COLORS.white} />
-            <Text style={styles.emptyButtonText}>{i18n.t('home.getStarted')}</Text>
-          </TouchableOpacity>
-        </View>
+        )}
+
+        {/* Camera Modal */}
+        <Modal
+          visible={showScanner}
+          animationType="slide"
+          onRequestClose={() => setShowScanner(false)}
+        >
+          <View style={styles.scannerContainer}>
+            <View style={styles.scannerHeader}>
+              <Text style={styles.scannerTitle}>Scan Vendor QR</Text>
+              <TouchableOpacity onPress={() => setShowScanner(false)}>
+                <X size={24} color={COLORS.white} />
+              </TouchableOpacity>
+            </View>
+            
+            {permission === null ? (
+              <Text style={styles.permissionText}>Requesting camera permission...</Text>
+            ) : permission.granted === false ? (
+              <Text style={styles.permissionText}>No access to camera</Text>
+            ) : (
+              <CameraView
+                style={styles.camera}
+                onBarcodeScanned={scanned ? undefined : handleBarCodeScanned}
+                barcodeScannerSettings={{
+                  barcodeTypes: ["qr"],
+                }}
+              >
+                <View style={styles.overlay}>
+                  <View style={styles.unfocusedContainer}></View>
+                  <View style={styles.focusedContainer}>
+                    <View style={styles.cornerTopLeft} />
+                    <View style={styles.cornerTopRight} />
+                    <View style={styles.cornerBottomLeft} />
+                    <View style={styles.cornerBottomRight} />
+                  </View>
+                  <View style={styles.unfocusedContainer}></View>
+                </View>
+              </CameraView>
+            )}
+            
+            <View style={styles.scannerFooter}>
+              <Text style={styles.scannerHint}>
+                Align the vendor's QR code within the frame to update job status.
+              </Text>
+            </View>
+          </View>
+        </Modal>
+
+        {/* Success Overlay */}
+        <Modal
+          visible={showSuccess}
+          transparent={true}
+          animationType="fade"
+        >
+          <View style={styles.successOverlay}>
+            <View style={styles.successContent}>
+              <View style={[styles.successIconBox, { backgroundColor: successStatus === 'IN_PROGRESS' ? COLORS.accent : COLORS.success }]}>
+                <CheckCircle2 size={50} color={COLORS.white} />
+              </View>
+              <Text style={styles.successTitle}>
+                {successStatus === 'IN_PROGRESS' ? 'Job Started!' : 'Job Completed!'}
+              </Text>
+              <Text style={styles.successMsg}>
+                {successStatus === 'IN_PROGRESS' 
+                  ? 'The vendor has officially started the work.' 
+                  : 'Thank you! The job has been marked as finished.'}
+              </Text>
+            </View>
+          </View>
+        </Modal>
       </ScrollView>
     </SafeAreaView>
   );
@@ -180,6 +378,229 @@ const styles = StyleSheet.create({
     fontSize: SIZES.md,
     ...FONTS.semiBold,
   },
+  // Booking Card Styles
+  bookingCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: SIZES.radiusMd,
+    padding: SIZES.spacing16,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    ...SHADOWS.small,
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 12,
+  },
+  vendorName: {
+    fontSize: SIZES.md,
+    ...FONTS.bold,
+    color: COLORS.textPrimary,
+  },
+  serviceText: {
+    fontSize: SIZES.sm,
+    color: COLORS.textSecondary,
+  },
+  statusBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 4,
+  },
+  statusText: {
+    fontSize: 10,
+    color: COLORS.white,
+    ...FONTS.bold,
+  },
+  detailsRow: {
+    marginBottom: 16,
+    gap: 8,
+  },
+  detailItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  detailText: {
+    fontSize: SIZES.xs,
+    color: COLORS.textMuted,
+    ...FONTS.medium,
+  },
+  cardFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+    paddingTop: 12,
+  },
+  priceText: {
+    fontSize: SIZES.md,
+    ...FONTS.bold,
+    color: COLORS.textPrimary,
+  },
+  actionButtons: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  chatBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: COLORS.primaryUltraLight,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  scanBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: SIZES.radiusSm,
+  },
+  scanBtnText: {
+    color: COLORS.white,
+    fontSize: 12,
+    ...FONTS.bold,
+  },
+  // Scanner Styles
+  scannerContainer: {
+    flex: 1,
+    backgroundColor: 'black',
+  },
+  scannerHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: SIZES.spacing24,
+    paddingTop: SIZES.spacing48,
+  },
+  scannerTitle: {
+    color: COLORS.white,
+    fontSize: SIZES.lg,
+    ...FONTS.bold,
+  },
+  camera: {
+    flex: 1,
+  },
+  overlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+  },
+  unfocusedContainer: {
+    flex: 1,
+  },
+  focusedContainer: {
+    width: 250,
+    height: 250,
+    alignSelf: 'center',
+    borderWidth: 2,
+    borderColor: 'transparent',
+  },
+  cornerTopLeft: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: 40,
+    height: 40,
+    borderTopWidth: 4,
+    borderLeftWidth: 4,
+    borderColor: COLORS.primary,
+  },
+  cornerTopRight: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    width: 40,
+    height: 40,
+    borderTopWidth: 4,
+    borderRightWidth: 4,
+    borderColor: COLORS.primary,
+  },
+  cornerBottomLeft: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    width: 40,
+    height: 40,
+    borderBottomWidth: 4,
+    borderLeftWidth: 4,
+    borderColor: COLORS.primary,
+  },
+  cornerBottomRight: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    width: 40,
+    height: 40,
+    borderBottomWidth: 4,
+    borderRightWidth: 4,
+    borderColor: COLORS.primary,
+  },
+  scannerFooter: {
+    padding: SIZES.spacing24,
+    paddingBottom: SIZES.spacing48,
+    alignItems: 'center',
+  },
+  scannerHint: {
+    color: COLORS.white,
+    fontSize: SIZES.sm,
+    textAlign: 'center',
+    opacity: 0.8,
+  },
+  permissionText: {
+    color: COLORS.white,
+    textAlign: 'center',
+    marginTop: 50,
+  },
+  // Success Overlay Styles
+  successOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.8)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 30,
+  },
+  successContent: {
+    backgroundColor: COLORS.white,
+    borderRadius: 24,
+    padding: 30,
+    alignItems: 'center',
+    width: '100%',
+  },
+  successIconBox: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 20,
+    ...SHADOWS.medium,
+  },
+  successTitle: {
+    fontSize: SIZES.xl,
+    ...FONTS.bold,
+    color: COLORS.textPrimary,
+    marginBottom: 10,
+  },
+  successMsg: {
+    fontSize: SIZES.md,
+    color: COLORS.textSecondary,
+    textAlign: 'center',
+    lineHeight: 22,
+  },
 });
+
+const getStatusColor = (status: string) => {
+  switch (status) {
+    case 'CONFIRMED': return COLORS.primary;
+    case 'IN_PROGRESS': return COLORS.accent;
+    case 'COMPLETED': return COLORS.success;
+    default: return COLORS.textMuted;
+  }
+};
 
 export default BookingsScreen;

@@ -4,31 +4,46 @@
     "slug": "allo-pro",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/allo-logo.png",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
+    "newArchEnabled": false,
     "cli": {
       "appVersionSource": "local"
     },
     "splash": {
-      "image": "./assets/splash-icon.png",
+      "image": "./assets/allo-logo.png",
       "resizeMode": "contain",
       "backgroundColor": "#FFFFFF"
     },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Allo Pro to access your camera to scan QR codes."
+        }
+      ],
+      "expo-image-picker"
+    ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.allopro.app"
+      "bundleIdentifier": "com.allopro.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Allow Allo Pro to access your camera to scan QR codes."
+      }
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#2563EB"
+        "foregroundImage": "./assets/allo-logo.png",
+        "backgroundColor": "#FFFFFF"
       },
       "edgeToEdgeEnabled": true,
-      "package": "com.allopro.app"
+      "package": "com.allopro.app",
+      "permissions": [
+        "android.permission.CAMERA"
+      ]
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/allo-logo.png"
     },
     "extra": {
       "eas": {

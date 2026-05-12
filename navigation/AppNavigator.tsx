@@ -4,18 +4,23 @@ import { createStackNavigator, CardStyleInterpolators } from '@react-navigation/
 import { useAuth } from '../store/authStore';
 
 // Screens
+import WelcomeScreen from '../screens/auth/WelcomeScreen';
 import LoginScreen from '../screens/auth/LoginScreen';
 import RegisterScreen from '../screens/auth/RegisterScreen';
 import MainTabs from './MainTabs';
+import VendorTabs from './VendorTabs';
 import EditVendorProfileScreen from '../screens/vendor/EditVendorProfileScreen';
+
 import VendorDetailScreen from '../screens/client/VendorDetailScreen';
 import VendorListScreen from '../screens/client/VendorListScreen';
+import ChatScreen from '../screens/ChatScreen';
+
 
 
 const Stack = createStackNavigator();
 
 const AppNavigator = () => {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
 
   if (isLoading) {
     return null; // The App component already handles the splash/loading screen
@@ -34,16 +39,21 @@ const AppNavigator = () => {
         {!isAuthenticated ? (
           // Auth Stack
           <Stack.Group>
+            <Stack.Screen name="Welcome" component={WelcomeScreen} />
             <Stack.Screen name="Login" component={LoginScreen} />
             <Stack.Screen name="Register" component={RegisterScreen} />
           </Stack.Group>
         ) : (
           // Main App Stack
           <Stack.Group>
-            <Stack.Screen name="MainTabs" component={MainTabs} />
+            <Stack.Screen 
+              name="MainStack" 
+              component={user?.role === 'VENDOR' ? VendorTabs : MainTabs} 
+            />
             <Stack.Screen name="EditVendorProfile" component={EditVendorProfileScreen} />
             <Stack.Screen name="VendorDetail" component={VendorDetailScreen} />
             <Stack.Screen name="VendorList" component={VendorListScreen} />
+            <Stack.Screen name="Chat" component={ChatScreen} />
           </Stack.Group>
         )}
       </Stack.Navigator>
@@ -52,3 +62,4 @@ const AppNavigator = () => {
 };
 
 export default AppNavigator;
+
