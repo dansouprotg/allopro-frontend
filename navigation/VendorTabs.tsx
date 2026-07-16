@@ -16,6 +16,7 @@ import VendorDashboardScreen from '../screens/vendor/VendorDashboardScreen';
 import VendorEarningsScreen from '../screens/vendor/VendorEarningsScreen';
 import ProfileScreen from '../screens/client/ProfileScreen';
 import BookingsScreen from '../screens/client/BookingsScreen';
+import ChatListScreen from '../screens/ChatListScreen';
 
 const Tab = createBottomTabNavigator();
 
@@ -43,6 +44,9 @@ const VendorTabs = () => {
               break;
             case 'Calendar':
               IconComponent = CalendarDays;
+              break;
+            case 'Messages':
+              IconComponent = MessageSquare;
               break;
             case 'Profile':
               IconComponent = UserIcon;
@@ -73,6 +77,11 @@ const VendorTabs = () => {
         name="Calendar"
         component={BookingsScreen} // Reusing for now or can create specific one
         options={{ tabBarLabel: 'Schedule' }}
+      />
+      <Tab.Screen
+        name="Messages"
+        component={ChatListScreen}
+        options={{ tabBarLabel: 'Messages' }}
       />
       <Tab.Screen
         name="Profile"

@@ -9,6 +9,7 @@ import HomeScreen from '../screens/client/HomeScreen';
 import ServicesScreen from '../screens/ServicesScreen';
 import BookingsScreen from '../screens/client/BookingsScreen';
 import ProfileScreen from '../screens/client/ProfileScreen';
+import ChatListScreen from '../screens/ChatListScreen';
 
 const Tab = createBottomTabNavigator();
 
@@ -69,7 +70,7 @@ const MainTabs = () => {
       />
       <Tab.Screen
         name="Messages"
-        component={BookingsScreen}
+        component={ChatListScreen}
         options={{ tabBarLabel: i18n.t('tabs.messages') }}
       />
       <Tab.Screen

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -6,47 +6,74 @@ import {
   ScrollView,
   TouchableOpacity,
   StatusBar,
-  FlatList,
+  ActivityIndicator,
+  RefreshControl,
+  Modal,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { 
   Briefcase, 
   Clock, 
   CheckCircle, 
-  AlertCircle, 
-  TrendingUp, 
   DollarSign,
-  ChevronRight,
   Bell,
   QrCode,
   X
 } from 'lucide-react-native';
 import QRCode from 'react-native-qrcode-svg';
-import { Modal } from 'react-native';
 import { COLORS, SIZES, SHADOWS, FONTS } from '../../constants/theme';
 import { useAuth } from '../../store/authStore';
-
+import { API_BASE_URL, API_ENDPOINTS, createApiUrl } from '../../services/api';
+import { RowListSkeleton } from '../../components/SkeletonLoader';
 
 const VendorDashboardScreen = ({ navigation }: any) => {
-  const { user } = useAuth();
-
+  const { user, token } = useAuth();
+  const [bookings, setBookings] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [showQRModal, setShowQRModal] = useState(false);
   const [selectedBooking, setSelectedBooking] = useState<any>(null);
+
+  const fetchVendorBookings = async () => {
+    try {
+      const response = await fetch(createApiUrl(API_ENDPOINTS.BOOKINGS), {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+      const data = await response.json();
+      if (data.bookings) {
+        setBookings(data.bookings);
+      }
+    } catch (error) {
+      console.error('Error fetching vendor bookings:', error);
+    } finally {
+      setIsLoading(false);
+      setRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchVendorBookings();
+  }, []);
+
+  const onRefresh = () => {
+    setRefreshing(true);
+    fetchVendorBookings();
+  };
+
+  // Calculate dynamic stats
+  const activeJobs = bookings.filter(b => b.status === 'IN_PROGRESS');
+  const pendingRequests = bookings.filter(b => b.status === 'PENDING' || b.status === 'CONFIRMED');
+  const completedJobs = bookings.filter(b => b.status === 'COMPLETED');
   
+  const totalEarnings = completedJobs.reduce((sum, b) => sum + (b.totalAmount || 0), 0);
+
   const stats = [
-    { label: 'Active Jobs', value: '3', icon: Briefcase, color: COLORS.primary },
-    { label: 'Requests', value: '5', icon: Clock, color: COLORS.accent },
-    { label: 'Completed', value: '28', icon: CheckCircle, color: COLORS.success },
-    { label: 'Earnings', value: '45k CFA', icon: DollarSign, color: COLORS.info },
-  ];
-
-  const requests = [
-    { id: '1', client: 'Chidi Okoro', service: 'Plumbing Repair', time: 'Today, 2:00 PM', price: '5,500 CFA' },
-    { id: '2', client: 'Fatima Musa', service: 'Leaking Tap', time: 'Tomorrow, 10:00 AM', price: '3,000 CFA' },
-  ];
-
-  const activeJobs = [
-    { id: '1', client: 'Ayo Balogun', service: 'Kitchen Sink Installation', status: 'In Progress', progress: 0.6 },
+    { label: 'Active Jobs', value: activeJobs.length.toString(), icon: Briefcase, color: COLORS.primary },
+    { label: 'Requests', value: pendingRequests.length.toString(), icon: Clock, color: COLORS.accent },
+    { label: 'Completed', value: completedJobs.length.toString(), icon: CheckCircle, color: COLORS.success },
+    { label: 'Earnings', value: `${totalEarnings.toLocaleString()} CFA`, icon: DollarSign, color: COLORS.info },
   ];
 
   return (
@@ -65,7 +92,13 @@ const VendorDashboardScreen = ({ navigation }: any) => {
         </TouchableOpacity>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+      <ScrollView 
+        showsVerticalScrollIndicator={false} 
+        contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[COLORS.primary]} />
+        }
+      >
         {/* Stats Grid */}
         <View style={styles.statsGrid}>
           {stats.map((stat, index) => (
@@ -83,64 +116,101 @@ const VendorDashboardScreen = ({ navigation }: any) => {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>New Requests</Text>
-            <TouchableOpacity>
+            <TouchableOpacity onPress={() => navigation.navigate('Calendar')}>
               <Text style={styles.seeAllText}>View All</Text>
             </TouchableOpacity>
           </View>
-          {requests.map((req) => (
-            <TouchableOpacity 
-              key={req.id} 
-              style={styles.requestCard} 
-              activeOpacity={0.7}
-              onPress={() => navigation.navigate('Chat', { recipientName: req.client, bookingId: req.id })}
-            >
-              <View style={styles.requestInfo}>
-                <Text style={styles.clientName}>{req.client}</Text>
-                <Text style={styles.serviceText}>{req.service}</Text>
-                <View style={styles.timeRow}>
-                  <Clock size={14} color={COLORS.textMuted} />
-                  <Text style={styles.timeText}>{req.time}</Text>
-                </View>
-              </View>
-              <View style={styles.requestAction}>
-                <Text style={styles.priceText}>{req.price}</Text>
-                <TouchableOpacity style={styles.acceptBtn}>
-                  <Text style={styles.acceptBtnText}>Accept</Text>
+          
+          {isLoading ? (
+            <RowListSkeleton count={2} />
+          ) : pendingRequests.length > 0 ? (
+            pendingRequests.map((req) => {
+              const clientName = `${req.client?.firstName} ${req.client?.lastName}`;
+              return (
+                <TouchableOpacity 
+                  key={req.id} 
+                  style={styles.requestCard} 
+                  activeOpacity={0.7}
+                  onPress={() => navigation.navigate('Chat', { 
+                    recipientName: clientName, 
+                    recipientId: req.clientId,
+                    bookingId: req.id 
+                  })}
+                >
+                  <View style={styles.requestInfo}>
+                    <Text style={styles.clientName}>{clientName}</Text>
+                    <Text style={styles.serviceText}>Order ID: #{req.id.slice(-6)}</Text>
+                    <View style={styles.timeRow}>
+                      <Clock size={14} color={COLORS.textMuted} />
+                      <Text style={styles.timeText}>
+                        {new Date(req.createdAt).toLocaleDateString()} {new Date(req.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </Text>
+                    </View>
+                  </View>
+                  <View style={styles.requestAction}>
+                    <Text style={styles.priceText}>{req.totalAmount?.toLocaleString()} CFA</Text>
+                    <View style={styles.statusLabelBadge}>
+                      <Text style={styles.statusLabelText}>{req.status}</Text>
+                    </View>
+                  </View>
                 </TouchableOpacity>
-              </View>
-            </TouchableOpacity>
-          ))}
+              );
+            })
+          ) : (
+            <View style={styles.emptyCard}>
+              <Text style={styles.emptyCardText}>No pending requests.</Text>
+            </View>
+          )}
         </View>
 
         {/* Active Jobs / Orders */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Confirmed Orders</Text>
-          {activeJobs.map((job) => (
-            <TouchableOpacity key={job.id} style={styles.jobCard}>
-              <View style={styles.jobHeader}>
-                <View>
-                  <Text style={styles.jobClient}>{job.client}</Text>
-                  <Text style={styles.jobService}>{job.service}</Text>
-                </View>
+          <Text style={styles.sectionTitle}>Confirmed Orders / Active Jobs</Text>
+          {isLoading ? (
+            <RowListSkeleton count={1} />
+          ) : activeJobs.length > 0 ? (
+            activeJobs.map((job) => {
+              const clientName = `${job.client?.firstName} ${job.client?.lastName}`;
+              return (
                 <TouchableOpacity 
-                  style={styles.qrBtn}
-                  onPress={() => {
-                    setSelectedBooking(job);
-                    setShowQRModal(true);
-                  }}
+                  key={job.id} 
+                  style={styles.jobCard}
+                  onPress={() => navigation.navigate('Chat', { 
+                    recipientName: clientName, 
+                    recipientId: job.clientId,
+                    bookingId: job.id 
+                  })}
                 >
-                  <QrCode size={20} color={COLORS.primary} />
-                  <Text style={styles.qrBtnText}>Show QR</Text>
+                  <View style={styles.jobHeader}>
+                    <View>
+                      <Text style={styles.jobClient}>{clientName}</Text>
+                      <Text style={styles.jobService}>Order ID: #{job.id.slice(-6)}</Text>
+                    </View>
+                    <TouchableOpacity 
+                      style={styles.qrBtn}
+                      onPress={() => {
+                        setSelectedBooking(job);
+                        setShowQRModal(true);
+                      }}
+                    >
+                      <QrCode size={20} color={COLORS.primary} />
+                      <Text style={styles.qrBtnText}>Show QR</Text>
+                    </TouchableOpacity>
+                  </View>
+                  <View style={styles.jobFooter}>
+                    <View style={styles.statusBadge}>
+                      <Text style={styles.statusText}>{job.status}</Text>
+                    </View>
+                    <Text style={styles.priceTextSmall}>{job.totalAmount?.toLocaleString()} CFA</Text>
+                  </View>
                 </TouchableOpacity>
-              </View>
-              <View style={styles.jobFooter}>
-                <View style={styles.statusBadge}>
-                  <Text style={styles.statusText}>{job.status}</Text>
-                </View>
-                <Text style={styles.priceTextSmall}>5,500 CFA</Text>
-              </View>
-            </TouchableOpacity>
-          ))}
+              );
+            })
+          ) : (
+            <View style={styles.emptyCard}>
+              <Text style={styles.emptyCardText}>No active jobs in progress.</Text>
+            </View>
+          )}
         </View>
 
         {/* QR Modal */}
@@ -164,14 +234,16 @@ const VendorDashboardScreen = ({ navigation }: any) => {
                   Show this code to the client to start/end the job.
                 </Text>
                 <View style={styles.qrWrapper}>
-                  <QRCode
-                    value={`allopro-job-${selectedBooking?.id || 'demo'}`}
-                    size={200}
-                    color={COLORS.textPrimary}
-                    backgroundColor={COLORS.white}
-                  />
+                  {selectedBooking && (
+                    <QRCode
+                      value={selectedBooking.securityCode}
+                      size={200}
+                      color={COLORS.textPrimary}
+                      backgroundColor={COLORS.white}
+                    />
+                  )}
                 </View>
-                <Text style={styles.bookingId}>Order ID: #{selectedBooking?.id || '2839'}</Text>
+                <Text style={styles.bookingId}>Order ID: #{selectedBooking?.id}</Text>
               </View>
 
               <TouchableOpacity 
@@ -330,15 +402,15 @@ const styles = StyleSheet.create({
     color: COLORS.success,
     marginBottom: 8,
   },
-  acceptBtn: {
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: SIZES.radiusSm,
+  statusLabelBadge: {
+    backgroundColor: COLORS.primaryUltraLight,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 4,
   },
-  acceptBtnText: {
-    color: COLORS.white,
-    fontSize: SIZES.xs,
+  statusLabelText: {
+    fontSize: 10,
+    color: COLORS.primary,
     ...FONTS.bold,
   },
   jobCard: {
@@ -347,6 +419,7 @@ const styles = StyleSheet.create({
     borderRadius: SIZES.radiusMd,
     borderWidth: 1,
     borderColor: COLORS.border,
+    marginBottom: 12,
   },
   jobHeader: {
     flexDirection: 'row',
@@ -364,14 +437,14 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
   },
   statusBadge: {
-    backgroundColor: COLORS.primaryUltraLight,
+    backgroundColor: COLORS.accentSoft,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 4,
   },
   statusText: {
     fontSize: 10,
-    color: COLORS.primary,
+    color: COLORS.accent,
     ...FONTS.bold,
   },
   jobFooter: {
@@ -398,6 +471,20 @@ const styles = StyleSheet.create({
     fontSize: SIZES.sm,
     ...FONTS.bold,
     color: COLORS.success,
+  },
+  emptyCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: SIZES.radiusMd,
+    padding: SIZES.spacing20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  emptyCardText: {
+    fontSize: SIZES.sm,
+    color: COLORS.textMuted,
+    ...FONTS.medium,
   },
   // Modal Styles
   modalOverlay: {

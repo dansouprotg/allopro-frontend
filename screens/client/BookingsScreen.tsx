@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -15,41 +15,52 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { CalendarOff, Search, QrCode, X, MessageCircle, Clock, MapPin, CheckCircle2 } from 'lucide-react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import i18n from '../../utils/i18n';
-import { API_ENDPOINTS, createApiUrl } from '../../services/api';
+import { API_BASE_URL, API_ENDPOINTS, createApiUrl } from '../../services/api';
 import { COLORS, SIZES, SHADOWS, FONTS } from '../../constants/theme';
-
-
+import { useAuth } from '../../store/authStore';
+import { RowListSkeleton } from '../../components/SkeletonLoader';
 
 const TABS = ['all', 'pending', 'confirmed', 'inProgress', 'completed'];
 
 const BookingsScreen = ({ navigation }: any) => {
+  const { token, user } = useAuth();
   const [activeTab, setActiveTab] = useState('all');
   const [refreshing, setRefreshing] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [showScanner, setShowScanner] = useState(false);
   const [permission, requestPermission] = useCameraPermissions();
   const [scanned, setScanned] = useState(false);
   const [currentBooking, setCurrentBooking] = useState<any>(null);
   const [showSuccess, setShowSuccess] = useState(false);
   const [successStatus, setSuccessStatus] = useState('');
+  const [bookings, setBookings] = useState<any[]>([]);
 
-
-
-  // Mock data for demo
-  const [bookings, setBookings] = useState([
-    {
-      id: '1',
-      vendorName: 'Kofi Mensah',
-      service: 'Plumbing Repair',
-      status: 'CONFIRMED',
-      date: 'Today, 2:00 PM',
-      price: '5,500 CFA',
-      address: 'Avenue de la Paix, Lomé',
+  const fetchBookings = async () => {
+    try {
+      const response = await fetch(createApiUrl(API_ENDPOINTS.BOOKINGS), {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+      const data = await response.json();
+      if (data.bookings) {
+        setBookings(data.bookings);
+      }
+    } catch (error) {
+      console.error('Error fetching bookings:', error);
+    } finally {
+      setIsLoading(false);
+      setRefreshing(false);
     }
-  ]);
+  };
+
+  useEffect(() => {
+    fetchBookings();
+  }, []);
 
   const onRefresh = () => {
     setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 1000);
+    fetchBookings();
   };
 
   const handleScanPress = async (booking: any) => {
@@ -67,21 +78,28 @@ const BookingsScreen = ({ navigation }: any) => {
     
     try {
       // Sync with backend
-      await fetch(createApiUrl(`${API_ENDPOINTS.BOOKINGS}/${currentBooking.id}`), {
+      const response = await fetch(`${API_BASE_URL}/api/bookings/${currentBooking.id}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
         body: JSON.stringify({ status: nextStatus }),
       });
 
-      setBookings(prev => prev.map(b => b.id === currentBooking.id ? { ...b, status: nextStatus } : b));
-      setSuccessStatus(nextStatus);
-      setShowSuccess(true);
-      
-      // Auto close success after 3s
-      setTimeout(() => {
-        setShowSuccess(false);
-        setScanned(false);
-      }, 3000);
+      if (response.ok) {
+        setBookings(prev => prev.map(b => b.id === currentBooking.id ? { ...b, status: nextStatus } : b));
+        setSuccessStatus(nextStatus);
+        setShowSuccess(true);
+        
+        // Auto close success after 3s
+        setTimeout(() => {
+          setShowSuccess(false);
+          setScanned(false);
+        }, 3000);
+      } else {
+        throw new Error('Failed to update status');
+      }
     } catch (error) {
       console.log('Error updating status:', error);
       Alert.alert("Error", "Failed to update job status. Please try again.");
@@ -99,6 +117,12 @@ const BookingsScreen = ({ navigation }: any) => {
       default: return tab;
     }
   };
+
+  // Filter bookings based on active tab
+  const filteredBookings = bookings.filter(booking => {
+    if (activeTab === 'all') return true;
+    return booking.status.toLowerCase() === activeTab.toLowerCase();
+  });
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -135,67 +159,80 @@ const BookingsScreen = ({ navigation }: any) => {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[COLORS.primary]} />
         }
       >
-        {/* Booking List */}
-        {bookings.length > 0 ? (
-          bookings.map((booking) => (
-            <View key={booking.id} style={styles.bookingCard}>
-              <View style={styles.cardHeader}>
-                <View>
-                  <Text style={styles.vendorName}>{booking.vendorName}</Text>
-                  <Text style={styles.serviceText}>{booking.service}</Text>
-                </View>
-                <View style={[styles.statusBadge, { backgroundColor: getStatusColor(booking.status) }]}>
-                  <Text style={styles.statusText}>{booking.status}</Text>
-                </View>
-              </View>
+        {isLoading ? (
+          <View style={{ paddingTop: 20 }}>
+            <RowListSkeleton count={4} />
+          </View>
+        ) : filteredBookings.length > 0 ? (
+          filteredBookings.map((booking) => {
+            const isVendor = user?.role === 'VENDOR';
+            const displayName = isVendor 
+              ? `${booking.client?.firstName} ${booking.client?.lastName}`
+              : `${booking.vendor?.firstName} ${booking.vendor?.lastName}`;
 
-              <View style={styles.detailsRow}>
-                <View style={styles.detailItem}>
-                  <Clock size={16} color={COLORS.textMuted} />
-                  <Text style={styles.detailText}>{booking.date}</Text>
+            return (
+              <View key={booking.id} style={styles.bookingCard}>
+                <View style={styles.cardHeader}>
+                  <View>
+                    <Text style={styles.vendorName}>{displayName}</Text>
+                    <Text style={styles.serviceText}>Order ID: #{booking.id.slice(-6)}</Text>
+                  </View>
+                  <View style={[styles.statusBadge, { backgroundColor: getStatusColor(booking.status) }]}>
+                    <Text style={styles.statusText}>{booking.status}</Text>
+                  </View>
                 </View>
-                <View style={styles.detailItem}>
-                  <MapPin size={16} color={COLORS.textMuted} />
-                  <Text style={styles.detailText} numberOfLines={1}>{booking.address}</Text>
-                </View>
-              </View>
 
-              <View style={styles.cardFooter}>
-                <Text style={styles.priceText}>{booking.price}</Text>
-                <View style={styles.actionButtons}>
-                  <TouchableOpacity 
-                    style={styles.chatBtn}
-                    onPress={() => navigation.navigate('Chat', { 
-                      recipientName: booking.vendorName,
-                      bookingId: booking.id 
-                    })}
-                  >
-                    <MessageCircle size={18} color={COLORS.primary} />
-                  </TouchableOpacity>
-                  
-                  {booking.status === 'CONFIRMED' && (
+                <View style={styles.detailsRow}>
+                  <View style={styles.detailItem}>
+                    <Clock size={16} color={COLORS.textMuted} />
+                    <Text style={styles.detailText}>
+                      {new Date(booking.createdAt).toLocaleDateString()} {new Date(booking.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </Text>
+                  </View>
+                  <View style={styles.detailItem}>
+                    <MapPin size={16} color={COLORS.textMuted} />
+                    <Text style={styles.detailText} numberOfLines={1}>{booking.clientAddress}</Text>
+                  </View>
+                </View>
+
+                <View style={styles.cardFooter}>
+                  <Text style={styles.priceText}>{booking.totalAmount?.toLocaleString()} CFA</Text>
+                  <View style={styles.actionButtons}>
                     <TouchableOpacity 
-                      style={styles.scanBtn}
-                      onPress={() => handleScanPress(booking)}
+                      style={styles.chatBtn}
+                      onPress={() => navigation.navigate('Chat', { 
+                        recipientName: displayName,
+                        recipientId: isVendor ? booking.clientId : booking.vendorId,
+                        bookingId: booking.id 
+                      })}
                     >
-                      <QrCode size={18} color={COLORS.white} />
-                      <Text style={styles.scanBtnText}>Start Job</Text>
+                      <MessageCircle size={18} color={COLORS.primary} />
                     </TouchableOpacity>
-                  )}
+                    
+                    {!isVendor && booking.status === 'CONFIRMED' && (
+                      <TouchableOpacity 
+                        style={styles.scanBtn}
+                        onPress={() => handleScanPress(booking)}
+                      >
+                        <QrCode size={18} color={COLORS.white} />
+                        <Text style={styles.scanBtnText}>Start Job</Text>
+                      </TouchableOpacity>
+                    )}
 
-                  {booking.status === 'IN_PROGRESS' && (
-                    <TouchableOpacity 
-                      style={[styles.scanBtn, { backgroundColor: COLORS.success }]}
-                      onPress={() => handleScanPress(booking)}
-                    >
-                      <CheckCircle2 size={18} color={COLORS.white} />
-                      <Text style={styles.scanBtnText}>End Job</Text>
-                    </TouchableOpacity>
-                  )}
+                    {!isVendor && booking.status === 'IN_PROGRESS' && (
+                      <TouchableOpacity 
+                        style={[styles.scanBtn, { backgroundColor: COLORS.success }]}
+                        onPress={() => handleScanPress(booking)}
+                      >
+                        <CheckCircle2 size={18} color={COLORS.white} />
+                        <Text style={styles.scanBtnText}>End Job</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
                 </View>
               </View>
-            </View>
-          ))
+            );
+          })
         ) : (
           /* Empty State */
           <View style={styles.emptyState}>
@@ -204,7 +241,11 @@ const BookingsScreen = ({ navigation }: any) => {
             </View>
             <Text style={styles.emptyTitle}>{i18n.t('bookings.noBookings')}</Text>
             <Text style={styles.emptySubtitle}>{i18n.t('bookings.noBookingsDesc')}</Text>
-            <TouchableOpacity style={styles.emptyButton} activeOpacity={0.8}>
+            <TouchableOpacity 
+              style={styles.emptyButton} 
+              activeOpacity={0.8}
+              onPress={() => navigation.navigate('Home')}
+            >
               <Search size={18} color={COLORS.white} />
               <Text style={styles.emptyButtonText}>{i18n.t('home.getStarted')}</Text>
             </TouchableOpacity>
@@ -400,8 +441,8 @@ const styles = StyleSheet.create({
     color: COLORS.textPrimary,
   },
   serviceText: {
-    fontSize: SIZES.sm,
-    color: COLORS.textSecondary,
+    fontSize: SIZES.xs,
+    color: COLORS.textMuted,
   },
   statusBadge: {
     paddingHorizontal: 8,

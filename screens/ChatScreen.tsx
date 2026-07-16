@@ -10,8 +10,8 @@ import {
   Platform,
   SafeAreaView,
   StatusBar,
-  Image,
   ScrollView,
+  ActivityIndicator,
 } from 'react-native';
 import { 
   ChevronLeft, 
@@ -24,17 +24,15 @@ import {
 } from 'lucide-react-native';
 import { COLORS, SIZES, SHADOWS, FONTS } from '../constants/theme';
 import { useAuth } from '../store/authStore';
+import { API_BASE_URL } from '../services/api';
 
 const ChatScreen = ({ route, navigation }: any) => {
-  const { user } = useAuth();
-  const { recipientName, bookingId } = route.params || { recipientName: 'Kofi Mensah' };
+  const { user, token } = useAuth();
+  const { recipientName, recipientId, bookingId } = route.params;
   const [message, setMessage] = useState('');
+  const [messages, setMessages] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const flatListRef = useRef<FlatList>(null);
-
-  const [messages, setMessages] = useState([
-    { id: '1', text: 'Hello! I am on my way to your location.', sender: 'other', time: '10:30 AM', status: 'read' },
-    { id: '2', text: 'Great, thank you! I will be waiting.', sender: 'me', time: '10:32 AM', status: 'read' },
-  ]);
 
   const quickActions = [
     { label: '5 mins away', value: "I'm about 5 minutes away from your location." },
@@ -43,23 +41,85 @@ const ChatScreen = ({ route, navigation }: any) => {
     { label: 'Running late', value: "Sorry, I'm running about 15 minutes late due to traffic." },
   ];
 
-  const sendMessage = (text: string) => {
+  useEffect(() => {
+    fetchMessages();
+
+    // Start 3-second polling to fetch new messages automatically
+    const interval = setInterval(() => {
+      fetchMessages(true); // silent fetch in background
+    }, 3000);
+
+    return () => clearInterval(interval);
+  }, [recipientId]);
+
+  const fetchMessages = async (silent = false) => {
+    if (!silent) setIsLoading(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/messages/${recipientId}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+      const data = await response.json();
+      if (data.messages) {
+        setMessages(data.messages);
+      }
+    } catch (error) {
+      console.error('Error fetching messages:', error);
+    } finally {
+      if (!silent) setIsLoading(false);
+    }
+  };
+
+  const sendMessage = async (text: string) => {
     if (!text.trim()) return;
     
-    const newMessage = {
-      id: Date.now().toString(),
-      text: text,
-      sender: 'me',
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      status: 'sent',
+    // Optimistic UI update
+    const tempId = Date.now().toString();
+    const optimisticMessage = {
+      id: tempId,
+      text: text.trim(),
+      senderId: user?.id,
+      receiverId: recipientId,
+      createdAt: new Date().toISOString(),
+      status: 'sending',
     };
 
-    setMessages([...messages, newMessage]);
+    setMessages(prev => [...prev, optimisticMessage]);
     setMessage('');
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/messages`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          receiverId: recipientId,
+          text: text.trim(),
+          bookingId: bookingId || null,
+        }),
+      });
+
+      const data = await response.json();
+      if (response.ok && data.message) {
+        // Replace optimistic message with actual saved message from database
+        setMessages(prev => prev.map(msg => msg.id === tempId ? data.message : msg));
+      } else {
+        throw new Error('Failed to send message');
+      }
+    } catch (error) {
+      console.error('Error sending message:', error);
+      // Mark optimistic message as failed
+      setMessages(prev => prev.map(msg => msg.id === tempId ? { ...msg, status: 'failed' } : msg));
+    }
   };
 
   const renderMessage = ({ item }: any) => {
-    const isMe = item.sender === 'me';
+    const isMe = item.senderId === user?.id;
+    const timeString = new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
     return (
       <View style={[styles.messageWrapper, isMe ? styles.myMessageWrapper : styles.otherMessageWrapper]}>
         <View style={[styles.messageBubble, isMe ? styles.myBubble : styles.otherBubble]}>
@@ -68,14 +128,16 @@ const ChatScreen = ({ route, navigation }: any) => {
           </Text>
           <View style={styles.messageFooter}>
             <Text style={[styles.messageTime, isMe ? styles.myTime : styles.otherTime]}>
-              {item.time}
+              {timeString}
             </Text>
             {isMe && (
               <View style={styles.statusIcon}>
-                {item.status === 'read' ? (
-                  <CheckCheck size={12} color={COLORS.white} />
+                {item.status === 'failed' ? (
+                  <Text style={{ color: COLORS.error, fontSize: 10 }}>⚠️</Text>
+                ) : item.status === 'sending' ? (
+                  <ActivityIndicator size="small" color={COLORS.white} style={{ width: 12, height: 12 }} />
                 ) : (
-                  <Check size={12} color={COLORS.white} />
+                  <CheckCheck size={12} color={COLORS.white} />
                 )}
               </View>
             )}
@@ -100,7 +162,7 @@ const ChatScreen = ({ route, navigation }: any) => {
           </View>
           <View>
             <Text style={styles.userName}>{recipientName}</Text>
-            <Text style={styles.userStatus}>Online</Text>
+            <Text style={styles.userStatus}>Active Session</Text>
           </View>
         </View>
         <TouchableOpacity style={styles.actionBtn}>
@@ -111,16 +173,22 @@ const ChatScreen = ({ route, navigation }: any) => {
       <KeyboardAvoidingView 
         style={styles.keyboardView}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
       >
-        <FlatList
-          ref={flatListRef}
-          data={messages}
-          renderItem={renderMessage}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.messageList}
-          onContentSizeChange={() => flatListRef.current?.scrollToEnd()}
-        />
+        {isLoading ? (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color={COLORS.primary} />
+          </View>
+        ) : (
+          <FlatList
+            ref={flatListRef}
+            data={messages}
+            renderItem={renderMessage}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={styles.messageList}
+            onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
+            onLayout={() => flatListRef.current?.scrollToEnd({ animated: true })}
+          />
+        )}
 
         {/* Quick Actions (For Vendors Only) */}
         {user?.role === 'VENDOR' && (
@@ -161,8 +229,6 @@ const ChatScreen = ({ route, navigation }: any) => {
     </SafeAreaView>
   );
 };
-
-
 
 const styles = StyleSheet.create({
   container: {
@@ -215,6 +281,11 @@ const styles = StyleSheet.create({
   },
   keyboardView: {
     flex: 1,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   messageList: {
     padding: SIZES.spacing20,

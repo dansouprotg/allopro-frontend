@@ -8,7 +8,6 @@ import {
   StyleSheet,
   StatusBar,
   FlatList,
-  ActivityIndicator,
   RefreshControl,
   Image,
 } from 'react-native';
@@ -18,6 +17,7 @@ import i18n from '../../utils/i18n';
 import { useAuth } from '../../store/authStore';
 import { COLORS, SIZES, SHADOWS, FONTS, CATEGORY_COLORS } from '../../constants/theme';
 import { API_ENDPOINTS, createApiUrl } from '../../services/api';
+import { CardListSkeleton, RowListSkeleton } from '../../components/SkeletonLoader';
 
 // Default service categories with icons
 const SERVICE_CATEGORIES = [
@@ -34,24 +34,15 @@ const SERVICE_CATEGORIES = [
 const HomeScreen = ({ navigation }: any) => {
   const { user } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
-  const [services, setServices] = useState<any[]>([]);
   const [vendors, setVendors] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
   const fetchData = async () => {
     try {
-      const [servicesRes, vendorsRes] = await Promise.all([
-        fetch(createApiUrl(API_ENDPOINTS.SERVICES)),
-        fetch(createApiUrl(API_ENDPOINTS.VENDORS))
-      ]);
-      
-      const servicesData = await servicesRes.json();
+      const vendorsRes = await fetch(createApiUrl(API_ENDPOINTS.VENDORS));
       const vendorsData = await vendorsRes.json();
       
-      if (servicesData.services) {
-        setServices(servicesData.services);
-      }
       if (vendorsData.vendors) {
         setVendors(vendorsData.vendors);
       }
@@ -78,12 +69,26 @@ const HomeScreen = ({ navigation }: any) => {
 
   const renderCategoryItem = ({ item, index }: { item: typeof SERVICE_CATEGORIES[0]; index: number }) => {
     const colorScheme = CATEGORY_COLORS[index % CATEGORY_COLORS.length];
+    
+    // Map client category to database specialty name
+    const dbSpecialties: Record<string, string> = {
+      plumbing: 'Plumbing',
+      electrical: 'Electrical',
+      carpentry: 'Carpentry',
+      painting: 'Painting',
+      cleaning: 'Cleaning',
+      hairBeauty: 'Hair & Beauty',
+      mechanic: 'Mechanic',
+      acRepair: 'AC Repair',
+    };
+    const dbSpecialtyName = dbSpecialties[item.key] || item.key;
+
     return (
       <TouchableOpacity 
         style={styles.categoryItem} 
         activeOpacity={0.7}
         onPress={() => navigation.navigate('VendorList', { 
-          specialty: i18n.t(`services.${item.key}`),
+          specialty: dbSpecialtyName,
           categoryName: i18n.t(`services.${item.key}`)
         })}
       >
@@ -196,9 +201,7 @@ const HomeScreen = ({ navigation }: any) => {
           </View>
 
           {isLoading ? (
-            <View style={styles.loadingContainer}>
-              <ActivityIndicator size="large" color={COLORS.primary} />
-            </View>
+            <CardListSkeleton />
           ) : vendors.length > 0 ? (
             <FlatList
               data={vendors}
@@ -252,10 +255,22 @@ const HomeScreen = ({ navigation }: any) => {
                   <TouchableOpacity 
                     style={styles.featuredCard} 
                     activeOpacity={0.8}
-                    onPress={() => navigation.navigate('VendorList', { 
-                      specialty: i18n.t(`services.${item.key}`),
-                      categoryName: i18n.t(`services.${item.key}`)
-                    })}
+                    onPress={() => {
+                      const dbSpecialties: Record<string, string> = {
+                        plumbing: 'Plumbing',
+                        electrical: 'Electrical',
+                        carpentry: 'Carpentry',
+                        painting: 'Painting',
+                        cleaning: 'Cleaning',
+                        hairBeauty: 'Hair & Beauty',
+                        mechanic: 'Mechanic',
+                        acRepair: 'AC Repair',
+                      };
+                      navigation.navigate('VendorList', { 
+                        specialty: dbSpecialties[item.key] || item.key,
+                        categoryName: i18n.t(`services.${item.key}`)
+                      });
+                    }}
                   >
                     <View style={[styles.featuredImagePlaceholder, { backgroundColor: colorScheme.bg }]}>
                       <Text style={{ fontSize: 36 }}>{item.emoji}</Text>
@@ -288,7 +303,11 @@ const HomeScreen = ({ navigation }: any) => {
             </TouchableOpacity>
           </View>
 
-          {vendors.length > 0 ? (
+          {isLoading ? (
+            <View style={{ paddingHorizontal: SIZES.spacing20 }}>
+              <RowListSkeleton count={3} />
+            </View>
+          ) : vendors.length > 0 ? (
             vendors.slice(0, 3).map((item, index) => {
               const profile = item.profile || {};
               const imageUrl = profile.images && profile.images.length > 0 ? profile.images[0] : null;
@@ -332,10 +351,22 @@ const HomeScreen = ({ navigation }: any) => {
                 key={index} 
                 style={styles.providerCard} 
                 activeOpacity={0.7}
-                onPress={() => navigation.navigate('VendorList', { 
-                  specialty: i18n.t(`services.${SERVICE_CATEGORIES[index].key}`),
-                  categoryName: i18n.t(`services.${SERVICE_CATEGORIES[index].key}`)
-                })}
+                onPress={() => {
+                  const dbSpecialties: Record<string, string> = {
+                    plumbing: 'Plumbing',
+                    electrical: 'Electrical',
+                    carpentry: 'Carpentry',
+                    painting: 'Painting',
+                    cleaning: 'Cleaning',
+                    hairBeauty: 'Hair & Beauty',
+                    mechanic: 'Mechanic',
+                    acRepair: 'AC Repair',
+                  };
+                  navigation.navigate('VendorList', { 
+                    specialty: dbSpecialties[SERVICE_CATEGORIES[index].key] || SERVICE_CATEGORIES[index].key,
+                    categoryName: i18n.t(`services.${SERVICE_CATEGORIES[index].key}`)
+                  });
+                }}
               >
                 <View style={[styles.providerAvatar, { backgroundColor: CATEGORY_COLORS[index].bg }]}>
                   <User size={28} color={CATEGORY_COLORS[index].icon} />
@@ -500,6 +531,7 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     ...FONTS.medium,
     textAlign: 'center',
+    width: 70,
   },
   promoBanner: {
     marginHorizontal: SIZES.spacing20,
@@ -541,17 +573,13 @@ const styles = StyleSheet.create({
   promoIcon: {
     marginLeft: SIZES.spacing12,
   },
-  loadingContainer: {
-    paddingVertical: SIZES.spacing32,
-    alignItems: 'center',
-  },
   featuredList: {
     paddingHorizontal: SIZES.spacing16,
     gap: 12,
   },
   featuredCard: {
     width: 160,
-    backgroundColor: COLORS.backgroundCard,
+    backgroundColor: COLORS.white,
     borderRadius: SIZES.radiusMd,
     overflow: 'hidden',
     borderWidth: 1,
@@ -604,7 +632,7 @@ const styles = StyleSheet.create({
     marginHorizontal: SIZES.spacing20,
     marginBottom: SIZES.spacing10,
     padding: SIZES.spacing12,
-    backgroundColor: COLORS.backgroundCard,
+    backgroundColor: COLORS.white,
     borderRadius: SIZES.radiusMd,
     borderWidth: 1,
     borderColor: COLORS.border,
@@ -630,7 +658,7 @@ const styles = StyleSheet.create({
   providerName: {
     fontSize: SIZES.md,
     color: COLORS.textPrimary,
-    ...FONTS.semiBold,
+    ...FONTS.bold,
   },
   providerService: {
     fontSize: SIZES.xs,
