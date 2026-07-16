@@ -117,15 +117,19 @@ const ChatListScreen = ({ navigation }: any) => {
           </View>
           <Text style={styles.emptyTitle}>No Messages Yet</Text>
           <Text style={styles.emptySubtitle}>
-            When you contact an artisan or confirm a booking, your chat conversations will appear here.
+            {user?.role === 'VENDOR' 
+              ? 'When a client contacts you or confirms a booking, your chat conversations will appear here.'
+              : 'When you contact an artisan or confirm a booking, your chat conversations will appear here.'}
           </Text>
-          <TouchableOpacity
-            style={styles.exploreBtn}
-            onPress={() => navigation.navigate('Home')}
-          >
-            <MessageCircle size={18} color={COLORS.white} />
-            <Text style={styles.exploreText}>Find Artisans</Text>
-          </TouchableOpacity>
+          {user?.role !== 'VENDOR' && (
+            <TouchableOpacity
+              style={styles.exploreBtn}
+              onPress={() => navigation.navigate('Home')}
+            >
+              <MessageCircle size={18} color={COLORS.white} />
+              <Text style={styles.exploreText}>Find Artisans</Text>
+            </TouchableOpacity>
+          )}
         </View>
       )}
     </SafeAreaView>

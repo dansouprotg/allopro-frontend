@@ -242,55 +242,9 @@ const HomeScreen = ({ navigation }: any) => {
               }}
             />
           ) : (
-            // Show default service cards when no vendors
-            <FlatList
-              data={SERVICE_CATEGORIES.slice(0, 4)}
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              keyExtractor={(item) => item.id}
-              contentContainerStyle={styles.featuredList}
-              renderItem={({ item, index }) => {
-                const colorScheme = CATEGORY_COLORS[index % CATEGORY_COLORS.length];
-                return (
-                  <TouchableOpacity 
-                    style={styles.featuredCard} 
-                    activeOpacity={0.8}
-                    onPress={() => {
-                      const dbSpecialties: Record<string, string> = {
-                        plumbing: 'Plumbing',
-                        electrical: 'Electrical',
-                        carpentry: 'Carpentry',
-                        painting: 'Painting',
-                        cleaning: 'Cleaning',
-                        hairBeauty: 'Hair & Beauty',
-                        mechanic: 'Mechanic',
-                        acRepair: 'AC Repair',
-                      };
-                      navigation.navigate('VendorList', { 
-                        specialty: dbSpecialties[item.key] || item.key,
-                        categoryName: i18n.t(`services.${item.key}`)
-                      });
-                    }}
-                  >
-                    <View style={[styles.featuredImagePlaceholder, { backgroundColor: colorScheme.bg }]}>
-                      <Text style={{ fontSize: 36 }}>{item.emoji}</Text>
-                    </View>
-                    <View style={styles.featuredInfo}>
-                      <Text style={styles.featuredName} numberOfLines={1}>
-                        {i18n.t(`services.${item.key}`)}
-                      </Text>
-                      <Text style={styles.featuredCategory} numberOfLines={1}>
-                        {i18n.t('common.available')}
-                      </Text>
-                      <View style={styles.ratingRow}>
-                        <Star size={14} color={COLORS.accent} fill={COLORS.accent} />
-                        <Text style={styles.ratingText}>4.{5 + index}</Text>
-                      </View>
-                    </View>
-                  </TouchableOpacity>
-                );
-              }}
-            />
+            <View style={styles.emptyFeaturedContainer}>
+              <Text style={styles.emptyFeaturedText}>No featured artisans found</Text>
+            </View>
           )}
         </View>
 
@@ -345,53 +299,9 @@ const HomeScreen = ({ navigation }: any) => {
               );
             })
           ) : (
-            // Fallback to mock providers if no vendors
-            [1, 2, 3].map((_, index) => (
-              <TouchableOpacity 
-                key={index} 
-                style={styles.providerCard} 
-                activeOpacity={0.7}
-                onPress={() => {
-                  const dbSpecialties: Record<string, string> = {
-                    plumbing: 'Plumbing',
-                    electrical: 'Electrical',
-                    carpentry: 'Carpentry',
-                    painting: 'Painting',
-                    cleaning: 'Cleaning',
-                    hairBeauty: 'Hair & Beauty',
-                    mechanic: 'Mechanic',
-                    acRepair: 'AC Repair',
-                  };
-                  navigation.navigate('VendorList', { 
-                    specialty: dbSpecialties[SERVICE_CATEGORIES[index].key] || SERVICE_CATEGORIES[index].key,
-                    categoryName: i18n.t(`services.${SERVICE_CATEGORIES[index].key}`)
-                  });
-                }}
-              >
-                <View style={[styles.providerAvatar, { backgroundColor: CATEGORY_COLORS[index].bg }]}>
-                  <User size={28} color={CATEGORY_COLORS[index].icon} />
-                </View>
-                <View style={styles.providerInfo}>
-                  <Text style={styles.providerName}>
-                    {index === 0 ? 'Kofi Mensah' : index === 1 ? 'Amara Diallo' : 'Yao Koffi'}
-                  </Text>
-                  <Text style={styles.providerService}>
-                    {i18n.t(`services.${SERVICE_CATEGORIES[index].key}`)}
-                  </Text>
-                  <View style={styles.ratingRow}>
-                    <Star size={12} color={COLORS.accent} />
-                    <Text style={styles.ratingTextSmall}>4.{7 + index}</Text>
-                    <Text style={styles.providerJobs}>• {10 + index * 5} jobs</Text>
-                  </View>
-                </View>
-                <TouchableOpacity 
-                  style={styles.bookBtn} 
-                  activeOpacity={0.8}
-                >
-                  <Text style={styles.bookBtnText}>{i18n.t('home.bookNow')}</Text>
-                </TouchableOpacity>
-              </TouchableOpacity>
-            ))
+            <View style={styles.emptyFeaturedContainer}>
+              <Text style={styles.emptyFeaturedText}>No active artisans registered yet</Text>
+            </View>
           )}
         </View>
       </ScrollView>
@@ -679,6 +589,21 @@ const styles = StyleSheet.create({
     color: COLORS.primary,
     fontSize: SIZES.xs,
     ...FONTS.semiBold,
+  },
+  emptyFeaturedContainer: {
+    padding: SIZES.spacing20,
+    backgroundColor: COLORS.white,
+    borderRadius: SIZES.radiusMd,
+    marginHorizontal: SIZES.spacing20,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyFeaturedText: {
+    color: COLORS.textMuted,
+    fontSize: SIZES.sm,
+    ...FONTS.medium,
   },
 });
 

@@ -1,11 +1,110 @@
 import React, { useEffect, useState } from 'react';
 import { StatusBar, View, ActivityIndicator } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import Toast from 'react-native-toast-message';
+import Toast, { BaseToast, ErrorToast } from 'react-native-toast-message';
 import { initLanguage } from './utils/i18n';
 import AppNavigator from './navigation/AppNavigator';
 import { AuthProvider } from './store/authStore';
 import { COLORS } from './constants/theme';
+
+const toastConfig = {
+  success: (props: any) => (
+    <BaseToast
+      {...props}
+      style={{ 
+        borderLeftWidth: 0, 
+        backgroundColor: 'rgba(23, 23, 23, 0.95)', 
+        borderRadius: 24, 
+        height: 'auto', 
+        paddingVertical: 12, 
+        paddingHorizontal: 24,
+        alignSelf: 'center',
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.15,
+        shadowRadius: 6,
+        elevation: 5
+      }}
+      contentContainerStyle={{ paddingHorizontal: 0, alignItems: 'center', justifyContent: 'center' }}
+      text1Style={{
+        fontSize: 14,
+        fontWeight: '600',
+        color: '#ffffff',
+        textAlign: 'center'
+      }}
+      text2Style={{
+        fontSize: 12,
+        color: 'rgba(255, 255, 255, 0.8)',
+        textAlign: 'center',
+        marginTop: 4
+      }}
+    />
+  ),
+  error: (props: any) => (
+    <ErrorToast
+      {...props}
+      style={{ 
+        borderLeftWidth: 0, 
+        backgroundColor: 'rgba(23, 23, 23, 0.95)', 
+        borderRadius: 24, 
+        height: 'auto', 
+        paddingVertical: 12, 
+        paddingHorizontal: 24,
+        alignSelf: 'center',
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.15,
+        shadowRadius: 6,
+        elevation: 5
+      }}
+      contentContainerStyle={{ paddingHorizontal: 0, alignItems: 'center', justifyContent: 'center' }}
+      text1Style={{
+        fontSize: 14,
+        fontWeight: '600',
+        color: '#ff6b6b',
+        textAlign: 'center'
+      }}
+      text2Style={{
+        fontSize: 12,
+        color: 'rgba(255, 255, 255, 0.8)',
+        textAlign: 'center',
+        marginTop: 4
+      }}
+    />
+  ),
+  info: (props: any) => (
+    <BaseToast
+      {...props}
+      style={{ 
+        borderLeftWidth: 0, 
+        backgroundColor: 'rgba(23, 23, 23, 0.95)', 
+        borderRadius: 24, 
+        height: 'auto', 
+        paddingVertical: 12, 
+        paddingHorizontal: 24,
+        alignSelf: 'center',
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.15,
+        shadowRadius: 6,
+        elevation: 5
+      }}
+      contentContainerStyle={{ paddingHorizontal: 0, alignItems: 'center', justifyContent: 'center' }}
+      text1Style={{
+        fontSize: 14,
+        fontWeight: '600',
+        color: '#ffffff',
+        textAlign: 'center'
+      }}
+      text2Style={{
+        fontSize: 12,
+        color: 'rgba(255, 255, 255, 0.8)',
+        textAlign: 'center',
+        marginTop: 4
+      }}
+    />
+  ),
+};
 
 export default function App() {
   const [isLanguageLoaded, setIsLanguageLoaded] = useState(false);
@@ -40,7 +139,7 @@ export default function App() {
       <AuthProvider>
         <AppNavigator />
       </AuthProvider>
-      <Toast />
+      <Toast config={toastConfig} position="center" />
     </SafeAreaProvider>
   );
 }

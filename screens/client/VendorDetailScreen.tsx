@@ -178,7 +178,13 @@ const VendorDetailScreen = ({ route, navigation }: any) => {
 
       {/* Footer / CTA */}
       <View style={styles.footer}>
-        <TouchableOpacity style={styles.chatButton}>
+        <TouchableOpacity 
+          style={styles.chatButton}
+          onPress={() => navigation.navigate('Chat', {
+            recipientName: `${vendor.firstName} ${vendor.lastName}`,
+            recipientId: vendor.id,
+          })}
+        >
           <MessageSquare size={24} color={COLORS.primary} />
         </TouchableOpacity>
         <TouchableOpacity style={styles.bookButton} onPress={handleBookNow}>

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -6,24 +6,57 @@ import {
   ScrollView,
   TouchableOpacity,
   StatusBar,
+  RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { 
   TrendingUp, 
-  DollarSign, 
   ArrowUpRight, 
   ArrowDownLeft,
   Calendar,
   Wallet
 } from 'lucide-react-native';
 import { COLORS, SIZES, SHADOWS, FONTS } from '../../constants/theme';
+import { useAuth } from '../../store/authStore';
+import { API_BASE_URL } from '../../services/api';
+import { RowListSkeleton } from '../../components/SkeletonLoader';
 
 const VendorEarningsScreen = () => {
-  const transactions = [
-    { id: '1', type: 'Credit', amount: '5,500 CFA', service: 'Plumbing', date: '2 hours ago', status: 'Completed' },
-    { id: '2', type: 'Credit', amount: '12,000 CFA', service: 'Electrical', date: 'Yesterday', status: 'Completed' },
-    { id: '3', type: 'Debit', amount: '1,500 CFA', service: 'Matching Fee', date: 'May 8, 2024', status: 'Processed' },
-  ];
+  const { token } = useAuth();
+  const [bookings, setBookings] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const fetchEarnings = async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/bookings`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+      const data = await response.json();
+      if (data.bookings) {
+        // Only focus on completed bookings for earnings
+        setBookings(data.bookings.filter((b: any) => b.status === 'COMPLETED'));
+      }
+    } catch (error) {
+      console.error('Error fetching earnings bookings:', error);
+    } finally {
+      setIsLoading(false);
+      setRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchEarnings();
+  }, []);
+
+  const onRefresh = () => {
+    setRefreshing(true);
+    fetchEarnings();
+  };
+
+  const totalEarnings = bookings.reduce((sum, b) => sum + (b.totalAmount || 0), 0);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -32,11 +65,11 @@ const VendorEarningsScreen = () => {
       {/* Wallet Balance Header */}
       <View style={styles.balanceHeader}>
         <Text style={styles.balanceLabel}>Total Earned Value</Text>
-        <Text style={styles.balanceValue}>48,500 CFA</Text>
+        <Text style={styles.balanceValue}>{totalEarnings.toLocaleString()} CFA</Text>
         <View style={styles.balanceStats}>
           <View style={styles.statItem}>
             <TrendingUp size={16} color={COLORS.success} />
-            <Text style={styles.statText}>+12k CFA this week</Text>
+            <Text style={styles.statText}>Direct client payments</Text>
           </View>
         </View>
         <View style={styles.infoBox}>
@@ -47,41 +80,50 @@ const VendorEarningsScreen = () => {
       <View style={styles.content}>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Recent Transactions</Text>
-          <TouchableOpacity>
+          <TouchableOpacity onPress={onRefresh}>
             <Calendar size={20} color={COLORS.textMuted} />
           </TouchableOpacity>
         </View>
 
-        <ScrollView showsVerticalScrollIndicator={false}>
-          {transactions.map((tx) => (
-            <View key={tx.id} style={styles.transactionItem}>
-              <View style={[
-                styles.iconBox, 
-                { backgroundColor: tx.type === 'Credit' ? COLORS.successLight : COLORS.errorLight }
-              ]}>
-                {tx.type === 'Credit' ? (
-                  <ArrowDownLeft size={20} color={COLORS.success} />
-                ) : (
-                  <ArrowUpRight size={20} color={COLORS.error} />
-                )}
-              </View>
-              <View style={styles.txInfo}>
-                <Text style={styles.txService}>{tx.service}</Text>
-                <Text style={styles.txDate}>{tx.date}</Text>
-              </View>
-              <View style={styles.txAmountContainer}>
-                <Text style={[
-                  styles.txAmount,
-                  { color: tx.type === 'Credit' ? COLORS.success : COLORS.error }
-                ]}>
-                  {tx.type === 'Credit' ? '+' : '-'}{tx.amount}
-                </Text>
-                <Text style={styles.txStatus}>{tx.status}</Text>
-              </View>
-            </View>
-          ))}
-          <View style={{ height: 40 }} />
-        </ScrollView>
+        {isLoading ? (
+          <RowListSkeleton count={3} />
+        ) : bookings.length > 0 ? (
+          <ScrollView 
+            showsVerticalScrollIndicator={false}
+            refreshControl={
+              <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[COLORS.primary]} />
+            }
+          >
+            {bookings.map((tx) => {
+              const clientName = `${tx.client?.firstName} ${tx.client?.lastName}`;
+              return (
+                <View key={tx.id} style={styles.transactionItem}>
+                  <View style={[styles.iconBox, { backgroundColor: COLORS.successLight }]}>
+                    <ArrowDownLeft size={20} color={COLORS.success} />
+                  </View>
+                  <View style={styles.txInfo}>
+                    <Text style={styles.txService}>{clientName}</Text>
+                    <Text style={styles.txDate}>
+                      {new Date(tx.completedAt || tx.updatedAt).toLocaleDateString()}
+                    </Text>
+                  </View>
+                  <View style={styles.txAmountContainer}>
+                    <Text style={[styles.txAmount, { color: COLORS.success }]}>
+                      +{tx.totalAmount?.toLocaleString()} CFA
+                    </Text>
+                    <Text style={styles.txStatus}>Completed</Text>
+                  </View>
+                </View>
+              );
+            })}
+            <View style={{ height: 40 }} />
+          </ScrollView>
+        ) : (
+          <View style={styles.emptyContainer}>
+            <Wallet size={48} color={COLORS.textMuted} style={{ marginBottom: 12 }} />
+            <Text style={styles.emptyText}>No transactions recorded yet.</Text>
+          </View>
+        )}
       </View>
     </SafeAreaView>
   );
@@ -129,21 +171,6 @@ const styles = StyleSheet.create({
     color: COLORS.white,
     fontSize: 12,
     ...FONTS.medium,
-  },
-  withdrawBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.white,
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: SIZES.radiusMd,
-    gap: 10,
-    ...SHADOWS.medium,
-  },
-  withdrawText: {
-    color: COLORS.primary,
-    fontSize: SIZES.base,
-    ...FONTS.bold,
   },
   infoBox: {
     backgroundColor: 'rgba(255,255,255,0.15)',
@@ -214,6 +241,17 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: COLORS.textMuted,
     marginTop: 2,
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 40,
+  },
+  emptyText: {
+    fontSize: SIZES.sm,
+    color: COLORS.textMuted,
+    ...FONTS.medium,
   },
 });
 

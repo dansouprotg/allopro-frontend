@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   StatusBar,
-  ActivityIndicator,
   RefreshControl,
   Image,
 } from 'react-native';
@@ -16,6 +15,7 @@ import { Search, XCircle, Briefcase, ChevronRight, Star } from 'lucide-react-nat
 import i18n from '../utils/i18n';
 import { COLORS, SIZES, SHADOWS, FONTS, CATEGORY_COLORS } from '../constants/theme';
 import { API_ENDPOINTS, createApiUrl } from '../services/api';
+import { RowListSkeleton } from '../components/SkeletonLoader';
 
 const ALL_CATEGORIES = [
   { id: '1', key: 'plumbing', icon: 'water-pump', emoji: '🔧' },
@@ -34,7 +34,6 @@ const ALL_CATEGORIES = [
 
 const ServicesScreen = ({ navigation }: any) => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [services, setServices] = useState<any[]>([]);
   const [vendors, setVendors] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -42,19 +41,11 @@ const ServicesScreen = ({ navigation }: any) => {
 
   const fetchData = async () => {
     try {
-      const [servicesRes, vendorsRes] = await Promise.all([
-        fetch(createApiUrl(API_ENDPOINTS.SERVICES)),
-        fetch(createApiUrl(API_ENDPOINTS.VENDORS))
-      ]);
+      const response = await fetch(createApiUrl(API_ENDPOINTS.VENDORS));
+      const data = await response.json();
       
-      const servicesData = await servicesRes.json();
-      const vendorsData = await vendorsRes.json();
-      
-      if (servicesData.services) {
-        setServices(servicesData.services);
-      }
-      if (vendorsData.vendors) {
-        setVendors(vendorsData.vendors);
+      if (data.vendors) {
+        setVendors(data.vendors);
       }
     } catch (error) {
       console.log('Error fetching data:', error);
@@ -131,10 +122,27 @@ const ServicesScreen = ({ navigation }: any) => {
                     styles.categoryCard,
                     isSelected && { borderColor: COLORS.primary, borderWidth: 2 },
                   ]}
-                  onPress={() => navigation.navigate('VendorList', { 
-                    specialty: i18n.t(`services.${category.key}`),
-                    categoryName: i18n.t(`services.${category.key}`)
-                  })}
+                  onPress={() => {
+                    const dbSpecialties: Record<string, string> = {
+                      plumbing: 'Plumbing',
+                      electrical: 'Electrical',
+                      carpentry: 'Carpentry',
+                      painting: 'Painting',
+                      cleaning: 'Cleaning',
+                      hairBeauty: 'Hair & Beauty',
+                      mechanic: 'Mechanic',
+                      acRepair: 'AC Repair',
+                      gardening: 'Gardening',
+                      moving: 'Moving',
+                      laundry: 'Laundry',
+                      repair: 'Repair',
+                    };
+                    const dbSpecialtyName = dbSpecialties[category.key] || category.key;
+                    navigation.navigate('VendorList', { 
+                      specialty: dbSpecialtyName,
+                      categoryName: i18n.t(`services.${category.key}`)
+                    });
+                  }}
                   activeOpacity={0.7}
                 >
                   <View style={[styles.categoryIconBox, { backgroundColor: colorScheme.bg }]}>
@@ -150,7 +158,7 @@ const ServicesScreen = ({ navigation }: any) => {
         {/* Dynamic Vendors Section */}
         {isLoading ? (
           <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color={COLORS.primary} />
+            <RowListSkeleton count={3} />
           </View>
         ) : vendors.length > 0 ? (
           <View style={styles.section}>
@@ -187,7 +195,11 @@ const ServicesScreen = ({ navigation }: any) => {
               );
             })}
           </View>
-        ) : null}
+        ) : (
+          <View style={styles.emptyFeaturedContainer}>
+            <Text style={styles.emptyFeaturedText}>No registered professionals found</Text>
+          </View>
+        )}
 
         <View style={{ height: SIZES.spacing32 }} />
       </ScrollView>
@@ -277,8 +289,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   loadingContainer: {
-    paddingVertical: SIZES.spacing32,
-    alignItems: 'center',
+    paddingHorizontal: SIZES.spacing20,
+    paddingVertical: SIZES.spacing16,
   },
   serviceCard: {
     flexDirection: 'row',
@@ -333,10 +345,21 @@ const styles = StyleSheet.create({
     ...FONTS.medium,
     marginTop: SIZES.spacing2,
   },
-  serviceDesc: {
-    fontSize: SIZES.xs,
-    color: COLORS.textSecondary,
-    marginTop: SIZES.spacing4,
+  emptyFeaturedContainer: {
+    padding: SIZES.spacing20,
+    backgroundColor: COLORS.white,
+    borderRadius: SIZES.radiusMd,
+    marginHorizontal: SIZES.spacing20,
+    marginTop: SIZES.spacing20,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyFeaturedText: {
+    color: COLORS.textMuted,
+    fontSize: SIZES.sm,
+    ...FONTS.medium,
   },
 });
 

@@ -65,7 +65,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       } catch (error) {
         console.error('Error loading auth state:', error);
       } finally {
-        setIsLoading(false);
+        // Small timeout guarantees React has flushed state updates (setToken/setUser)
+        // before isLoading transitions to false, preventing a race condition 
+        // that falls back to Welcome/Login screen.
+        setTimeout(() => {
+          setIsLoading(false);
+        }, 100);
       }
     };
 

@@ -20,6 +20,7 @@ import { useAuth } from '../../store/authStore';
 import { API_BASE_URL, API_ENDPOINTS, createApiUrl } from '../../services/api';
 import { uploadToCloudinary } from '../../services/cloudinaryService';
 import i18n from '../../utils/i18n';
+import { SkeletonItem } from '../../components/SkeletonLoader';
 
 const EditVendorProfileScreen = ({ navigation }: any) => {
   const { user, token } = useAuth();
@@ -160,9 +161,32 @@ const EditVendorProfileScreen = ({ navigation }: any) => {
 
   if (isLoading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
-      </View>
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+            <X size={24} color={COLORS.textPrimary} />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Edit Vendor Profile</Text>
+          <View style={{ width: 40 }} />
+        </View>
+        <ScrollView contentContainerStyle={styles.scrollContent}>
+          {/* Images Section */}
+          <View style={styles.section}>
+            <SkeletonItem width={120} height={16} borderRadius={4} style={{ marginBottom: 12 }} />
+            <View style={{ flexDirection: 'row', gap: 12 }}>
+              <SkeletonItem width={100} height={100} borderRadius={8} />
+              <SkeletonItem width={100} height={100} borderRadius={8} />
+            </View>
+          </View>
+          {/* Details Section */}
+          <View style={styles.section}>
+            <SkeletonItem width={120} height={16} borderRadius={4} style={{ marginBottom: 12 }} />
+            <SkeletonItem width="100%" height={48} borderRadius={8} style={{ marginBottom: 16 }} />
+            <SkeletonItem width="100%" height={48} borderRadius={8} style={{ marginBottom: 16 }} />
+            <SkeletonItem width="100%" height={100} borderRadius={8} />
+          </View>
+        </ScrollView>
+      </SafeAreaView>
     );
   }
 

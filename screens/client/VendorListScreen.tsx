@@ -14,6 +14,7 @@ import { ChevronLeft, Star, Briefcase, MapPin, SearchX } from 'lucide-react-nati
 import { COLORS, SIZES, SHADOWS, FONTS } from '../../constants/theme';
 import { API_BASE_URL } from '../../services/api';
 import i18n from '../../utils/i18n';
+import { RowListSkeleton } from '../../components/SkeletonLoader';
 
 const VendorListScreen = ({ route, navigation }: any) => {
   const { specialty, categoryName } = route.params;
@@ -94,8 +95,8 @@ const VendorListScreen = ({ route, navigation }: any) => {
       </View>
 
       {isLoading ? (
-        <View style={styles.centerContainer}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
+        <View style={{ paddingHorizontal: SIZES.spacing20, paddingTop: SIZES.spacing16 }}>
+          <RowListSkeleton count={4} />
         </View>
       ) : vendors.length > 0 ? (
         <FlatList
