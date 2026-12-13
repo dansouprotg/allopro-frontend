@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Allo Pro",
+    "name": "Allo Rapido",
     "slug": "allo-pro",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -19,7 +19,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow Allo Pro to access your camera to scan QR codes."
+          "cameraPermission": "Allow Allo Rapido to access your camera to scan QR codes."
         }
       ],
       "expo-image-picker"
@@ -28,7 +28,7 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.allopro.app",
       "infoPlist": {
-        "NSCameraUsageDescription": "Allow Allo Pro to access your camera to scan QR codes."
+        "NSCameraUsageDescription": "Allow Allo Rapido to access your camera to scan QR codes."
       }
     },
     "android": {
