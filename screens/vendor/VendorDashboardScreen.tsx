@@ -10,24 +10,27 @@ import {
   RefreshControl,
   Modal,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { 
-  Briefcase, 
-  Clock, 
-  CheckCircle, 
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  Briefcase,
+  Clock,
+  CheckCircle,
   DollarSign,
-  Bell,
   QrCode,
   X
 } from 'lucide-react-native';
 import QRCode from 'react-native-qrcode-svg';
-import { COLORS, SIZES, SHADOWS, FONTS } from '../../constants/theme';
+import { COLORS, SIZES, SHADOWS, FONTS, GRADIENTS, RADII } from '../../constants/theme';
 import { useAuth } from '../../store/authStore';
 import { API_BASE_URL, API_ENDPOINTS, createApiUrl } from '../../services/api';
 import { RowListSkeleton } from '../../components/SkeletonLoader';
+import { GradientBox } from '../../components/ui/GradientBox';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { AppBellIcon } from '../../components/AppIcons';
 
 const VendorDashboardScreen = ({ navigation }: any) => {
   const { user, token } = useAuth();
+  const insets = useSafeAreaInsets();
   const [bookings, setBookings] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -77,28 +80,33 @@ const VendorDashboardScreen = ({ navigation }: any) => {
   ];
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" />
-      
-      {/* Header */}
-      <View style={styles.header}>
-        <View>
-          <Text style={styles.greeting}>Vendor Dashboard</Text>
-          <Text style={styles.subGreeting}>Welcome back, {user?.firstName}</Text>
-        </View>
-        <TouchableOpacity style={styles.notifButton}>
-          <Bell size={24} color={COLORS.textPrimary} />
-          <View style={styles.notifBadge} />
-        </TouchableOpacity>
-      </View>
+    <View style={styles.container}>
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.primaryNavy} />
 
-      <ScrollView 
-        showsVerticalScrollIndicator={false} 
+      <ScrollView
+        showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[COLORS.primary]} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[COLORS.primary]} tintColor={COLORS.white} />
         }
       >
+        <GradientBox
+          colors={GRADIENTS.header}
+          style={[styles.headerGradient, { paddingTop: Math.max(insets.top + 14, 26) }]}
+        >
+          <View style={styles.headerTopRow}>
+            <View>
+              <Text style={styles.greeting}>Allo Rapido Pro</Text>
+              <Text style={styles.subGreeting}>Welcome back, {user?.firstName}</Text>
+            </View>
+            <TouchableOpacity style={styles.notifButton} onPress={() => navigation.navigate('Calendar')}>
+              <AppBellIcon size={20} color={COLORS.white} />
+              {pendingRequests.length > 0 ? <View style={styles.notifBadge} /> : null}
+            </TouchableOpacity>
+          </View>
+        </GradientBox>
+
+        <View style={styles.sheet}>
         {/* Stats Grid */}
         <View style={styles.statsGrid}>
           {stats.map((stat, index) => (
@@ -157,9 +165,11 @@ const VendorDashboardScreen = ({ navigation }: any) => {
               );
             })
           ) : (
-            <View style={styles.emptyCard}>
-              <Text style={styles.emptyCardText}>No pending requests.</Text>
-            </View>
+            <EmptyState
+              variant="bookings"
+              title="No pending requests"
+              subtitle="New client booking requests for your trade will show up here automatically."
+            />
           )}
         </View>
 
@@ -256,71 +266,79 @@ const VendorDashboardScreen = ({ navigation }: any) => {
           </View>
         </Modal>
 
-        <View style={{ height: 40 }} />
+        </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.backgroundSecondary,
+    backgroundColor: COLORS.background,
   },
-  header: {
+  headerGradient: {
+    paddingHorizontal: SIZES.spacing20,
+    paddingBottom: 42,
+  },
+  headerTopRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: SIZES.spacing20,
-    paddingVertical: SIZES.spacing16,
-    backgroundColor: COLORS.white,
-    ...SHADOWS.small,
   },
   greeting: {
-    fontSize: SIZES.xl,
-    ...FONTS.bold,
-    color: COLORS.textPrimary,
+    fontSize: 26,
+    ...FONTS.extraBold,
+    color: COLORS.white,
   },
   subGreeting: {
-    fontSize: SIZES.sm,
-    color: COLORS.textSecondary,
-    ...FONTS.medium,
+    fontSize: SIZES.md,
+    color: 'rgba(255,255,255,0.84)',
+    marginTop: 2,
   },
   notifButton: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: COLORS.backgroundGray,
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.22)',
     justifyContent: 'center',
     alignItems: 'center',
   },
   notifBadge: {
     position: 'absolute',
-    top: 12,
-    right: 12,
+    top: 10,
+    right: 11,
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: COLORS.error,
-    borderWidth: 1.5,
-    borderColor: COLORS.white,
+    backgroundColor: COLORS.accent,
   },
   scrollContent: {
+    paddingBottom: 114,
+  },
+  sheet: {
+    marginTop: -24,
+    backgroundColor: COLORS.background,
+    borderTopLeftRadius: RADII.sheet,
+    borderTopRightRadius: RADII.sheet,
     padding: SIZES.spacing20,
   },
   statsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 12,
+    justifyContent: 'space-between',
+    rowGap: 12,
     marginBottom: SIZES.spacing24,
   },
   statCard: {
-    width: '48%',
+    width: '48.2%',
     backgroundColor: COLORS.white,
     padding: SIZES.spacing16,
-    borderRadius: SIZES.radiusMd,
+    borderRadius: RADII.xl,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: COLORS.borderLight,
     ...SHADOWS.small,
   },
   statIconContainer: {

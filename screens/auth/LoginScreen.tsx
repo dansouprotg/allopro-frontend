@@ -93,7 +93,7 @@ const LoginScreen = ({ navigation }: any) => {
                 resizeMode="contain"
               />
             </View>
-            <Text style={styles.appName}>Allo Pro</Text>
+            <Text style={styles.appName}>{i18n.t('appName')}</Text>
             <Text style={styles.tagline}>{i18n.t('tagline')}</Text>
           </View>
 

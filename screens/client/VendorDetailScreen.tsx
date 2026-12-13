@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, Star, Clock, Phone, MapPin, Briefcase, CheckCircle, MessageSquare } from 'lucide-react-native';
-import { COLORS, SIZES, SHADOWS, FONTS } from '../../constants/theme';
+import { COLORS, SIZES, SHADOWS, FONTS, RADII } from '../../constants/theme';
 import { API_BASE_URL } from '../../services/api';
 import i18n from '../../utils/i18n';
 import Toast from 'react-native-toast-message';
@@ -88,9 +88,11 @@ const VendorDetailScreen = ({ route, navigation }: any) => {
                 <Image key={index} source={{ uri: img }} style={styles.headerImage} />
               ))
             ) : (
-              <View style={[styles.headerImage, styles.imagePlaceholder]}>
-                <Briefcase size={60} color={COLORS.primaryLight} />
-              </View>
+              <Image
+                source={require('../../assets/illustrations/why-handyman.png')}
+                style={styles.headerImage}
+                resizeMode="cover"
+              />
             )}
           </ScrollView>
           <TouchableOpacity 
@@ -275,10 +277,10 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: SIZES.spacing20,
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
+    borderTopLeftRadius: RADII.sheet,
+    borderTopRightRadius: RADII.sheet,
     backgroundColor: COLORS.white,
-    marginTop: -30,
+    marginTop: -28,
   },
   mainInfo: {
     marginBottom: SIZES.spacing24,

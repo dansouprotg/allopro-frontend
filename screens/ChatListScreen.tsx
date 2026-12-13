@@ -1,23 +1,27 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
   FlatList,
-  TouchableOpacity,
   RefreshControl,
   StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { MessageSquareOff, User, MessageCircle } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../store/authStore';
-import { COLORS, SIZES, SHADOWS, FONTS } from '../constants/theme';
+import { COLORS, FONTS, GRADIENTS, RADII, SHADOWS, SIZES } from '../constants/theme';
 import { API_BASE_URL } from '../services/api';
 import { RowListSkeleton } from '../components/SkeletonLoader';
 import i18n from '../utils/i18n';
+import { GradientBox } from '../components/ui/GradientBox';
+import { Avatar } from '../components/ui/Avatar';
+import { EmptyState } from '../components/ui/EmptyState';
+import { AppChevronRightIcon } from '../components/AppIcons';
 
 const ChatListScreen = ({ navigation }: any) => {
   const { token, user } = useAuth();
+  const insets = useSafeAreaInsets();
   const [conversations, setConversations] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -30,7 +34,7 @@ const ChatListScreen = ({ navigation }: any) => {
     try {
       const response = await fetch(`${API_BASE_URL}/api/messages`, {
         headers: {
-          'Authorization': `Bearer ${token}`,
+          Authorization: `Bearer ${token}`,
         },
       });
       const data = await response.json();
@@ -50,9 +54,14 @@ const ChatListScreen = ({ navigation }: any) => {
     fetchConversations();
   };
 
-  const renderConversationItem = ({ item }: { item: any }) => {
+  const renderConversationItem = ({ item, index }: { item: any; index: number }) => {
     const lastMsg = item.lastMessage || {};
-    const formattedTime = new Date(lastMsg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const formattedTime = lastMsg.createdAt
+      ? new Date(lastMsg.createdAt).toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit',
+        })
+      : '';
 
     return (
       <TouchableOpacity
@@ -63,122 +72,130 @@ const ChatListScreen = ({ navigation }: any) => {
             recipientId: item.id,
           })
         }
-        activeOpacity={0.8}
+        activeOpacity={0.82}
       >
-        <View style={styles.avatar}>
-          <User size={24} color={COLORS.primary} />
-        </View>
+        <Avatar index={index} size={52} />
         <View style={styles.chatInfo}>
           <View style={styles.cardHeader}>
-            <Text style={styles.name}>
+            <Text style={styles.name} numberOfLines={1}>
               {item.firstName} {item.lastName}
             </Text>
-            <Text style={styles.time}>{formattedTime}</Text>
+            {formattedTime ? <Text style={styles.time}>{formattedTime}</Text> : null}
           </View>
-          <Text style={styles.roleBadge}>{item.role === 'VENDOR' ? 'Artisan' : 'Client'}</Text>
+          <View style={styles.rolePill}>
+            <Text style={styles.roleText}>
+              {item.role === 'VENDOR' ? 'Artisan' : 'Client'}
+            </Text>
+          </View>
           <Text style={styles.lastMessage} numberOfLines={1}>
-            {lastMsg.senderId === user?.id ? `You: ${lastMsg.text}` : lastMsg.text}
+            {lastMsg.senderId === user?.id ? `You: ${lastMsg.text || ''}` : lastMsg.text || ''}
           </Text>
         </View>
+        <AppChevronRightIcon size={18} color={COLORS.textMuted} />
       </TouchableOpacity>
     );
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <StatusBar barStyle="dark-content" />
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>{i18n.t('tabs.messages')}</Text>
-      </View>
+    <View style={styles.container}>
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.primaryNavy} />
 
-      {isLoading ? (
-        <View style={styles.loadingContainer}>
-          <RowListSkeleton count={5} />
-        </View>
-      ) : conversations.length > 0 ? (
-        <FlatList
-          data={conversations}
-          renderItem={renderConversationItem}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.listContent}
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              colors={[COLORS.primary]}
-            />
-          }
-        />
-      ) : (
-        <View style={styles.emptyContainer}>
-          <View style={styles.emptyIconContainer}>
-            <MessageSquareOff size={64} color={COLORS.primaryLight} />
+      <GradientBox
+        colors={GRADIENTS.header}
+        style={[styles.headerGradient, { paddingTop: Math.max(insets.top + 14, 26) }]}
+      >
+        <Text style={styles.headerTitle}>{i18n.t('tabs.messages')}</Text>
+        <Text style={styles.headerSub}>Direct chat with your Allo Rapido pro</Text>
+      </GradientBox>
+
+      <View style={styles.sheet}>
+        {isLoading ? (
+          <View style={styles.loadingContainer}>
+            <RowListSkeleton count={5} />
           </View>
-          <Text style={styles.emptyTitle}>No Messages Yet</Text>
-          <Text style={styles.emptySubtitle}>
-            {user?.role === 'VENDOR' 
-              ? 'When a client contacts you or confirms a booking, your chat conversations will appear here.'
-              : 'When you contact an artisan or confirm a booking, your chat conversations will appear here.'}
-          </Text>
-          {user?.role !== 'VENDOR' && (
-            <TouchableOpacity
-              style={styles.exploreBtn}
-              onPress={() => navigation.navigate('Home')}
-            >
-              <MessageCircle size={18} color={COLORS.white} />
-              <Text style={styles.exploreText}>Find Artisans</Text>
-            </TouchableOpacity>
-          )}
-        </View>
-      )}
-    </SafeAreaView>
+        ) : conversations.length > 0 ? (
+          <FlatList
+            data={conversations}
+            renderItem={renderConversationItem}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={styles.listContent}
+            showsVerticalScrollIndicator={false}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                colors={[COLORS.primary]}
+              />
+            }
+          />
+        ) : (
+          <View style={styles.emptyWrap}>
+            <EmptyState
+              variant="messages"
+              title="No Messages Yet"
+              subtitle={
+                user?.role === 'VENDOR'
+                  ? 'When a client contacts you or confirms a booking, your chat conversations will appear here.'
+                  : 'When you contact an artisan or confirm a booking, your chat conversations will appear here.'
+              }
+              ctaLabel={user?.role === 'VENDOR' ? undefined : 'Find Artisans'}
+              onCtaPress={
+                user?.role === 'VENDOR' ? undefined : () => navigation.navigate('Services')
+              }
+            />
+          </View>
+        )}
+      </View>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.backgroundSecondary,
-  },
-  header: {
-    paddingHorizontal: SIZES.spacing20,
-    paddingTop: SIZES.spacing16,
-    paddingBottom: SIZES.spacing8,
     backgroundColor: COLORS.background,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+  },
+  headerGradient: {
+    paddingHorizontal: SIZES.spacing20,
+    paddingBottom: 42,
   },
   headerTitle: {
-    fontSize: SIZES.xxl,
-    color: COLORS.textPrimary,
-    ...FONTS.bold,
+    fontSize: 28,
+    color: COLORS.white,
+    ...FONTS.extraBold,
+  },
+  headerSub: {
+    fontSize: SIZES.md,
+    color: 'rgba(255,255,255,0.84)',
+    marginTop: 4,
+  },
+  sheet: {
+    flex: 1,
+    marginTop: -24,
+    backgroundColor: COLORS.background,
+    borderTopLeftRadius: RADII.sheet,
+    borderTopRightRadius: RADII.sheet,
+    paddingTop: SIZES.spacing16,
   },
   loadingContainer: {
     padding: SIZES.spacing20,
   },
   listContent: {
-    padding: SIZES.spacing20,
+    paddingHorizontal: SIZES.spacing20,
+    paddingTop: 4,
+    paddingBottom: 114,
+    gap: 12,
   },
   chatCard: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.white,
-    borderRadius: SIZES.radiusMd,
-    padding: SIZES.spacing16,
-    marginBottom: 12,
+    borderRadius: RADII.xl,
+    padding: SIZES.spacing12,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: COLORS.borderLight,
+    gap: 12,
     ...SHADOWS.small,
-  },
-  avatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: COLORS.primaryUltraLight,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: SIZES.spacing12,
   },
   chatInfo: {
     flex: 1,
@@ -189,69 +206,37 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   name: {
-    fontSize: SIZES.md,
-    ...FONTS.bold,
+    fontSize: SIZES.base,
     color: COLORS.textPrimary,
+    ...FONTS.bold,
+    flex: 1,
+    marginRight: 8,
   },
   time: {
-    fontSize: 10,
+    fontSize: 11,
     color: COLORS.textMuted,
     ...FONTS.medium,
   },
-  roleBadge: {
+  rolePill: {
+    alignSelf: 'flex-start',
+    marginTop: 3,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: RADII.pill,
+    backgroundColor: COLORS.primarySoft,
+  },
+  roleText: {
     fontSize: 10,
-    color: COLORS.primary,
-    ...FONTS.semiBold,
-    marginTop: 2,
-    textTransform: 'uppercase',
+    color: COLORS.primaryDeep,
+    ...FONTS.bold,
   },
   lastMessage: {
     fontSize: SIZES.sm,
     color: COLORS.textSecondary,
     marginTop: 4,
   },
-  emptyContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: SIZES.spacing40,
-  },
-  emptyIconContainer: {
-    width: 120,
-    height: 120,
-    borderRadius: SIZES.radiusFull,
-    backgroundColor: COLORS.primaryUltraLight,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: SIZES.spacing24,
-  },
-  emptyTitle: {
-    fontSize: SIZES.xl,
-    color: COLORS.textPrimary,
-    ...FONTS.bold,
-    marginBottom: SIZES.spacing8,
-  },
-  emptySubtitle: {
-    fontSize: SIZES.md,
-    color: COLORS.textSecondary,
-    textAlign: 'center',
-    lineHeight: 22,
-    marginBottom: SIZES.spacing24,
-  },
-  exploreBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.primary,
-    paddingVertical: SIZES.spacing12,
-    paddingHorizontal: SIZES.spacing24,
-    borderRadius: SIZES.radiusFull,
-    gap: 8,
-    ...SHADOWS.medium,
-  },
-  exploreText: {
-    color: COLORS.white,
-    fontSize: SIZES.md,
-    ...FONTS.semiBold,
+  emptyWrap: {
+    padding: SIZES.spacing20,
   },
 });
 

@@ -85,7 +85,7 @@ const RegisterScreen = ({ navigation }: any) => {
         Toast.show({
           type: 'success',
           text1: i18n.t('common.success'),
-          text2: i18n.t('auth.createAccount') + ' ✓',
+          text2: i18n.t('auth.createAccount'),
         });
         navigation.replace('Login');
       } else {

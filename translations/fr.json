@@ -1,5 +1,5 @@
 {
-  "appName": "Allo Pro",
+  "appName": "Allo Rapido",
   "tagline": "Trouvez des professionnels de confiance près de chez vous",
 
   "welcome": {
@@ -17,7 +17,7 @@
     "welcomeBack": "Bon retour",
     "signInSubtitle": "Connectez-vous pour trouver des professionnels",
     "createAccount": "Créer un compte",
-    "joinCommunity": "Rejoignez la communauté Allo Pro",
+    "joinCommunity": "Rejoignez la communauté Allo Rapido",
     "email": "E-mail",
     "emailPlaceholder": "Entrez votre e-mail",
     "password": "Mot de passe",
@@ -95,7 +95,7 @@
     "french": "Français",
     "notifications": "Notifications",
     "helpSupport": "Aide et support",
-    "about": "À propos d'Allo Pro",
+    "about": "À propos d'Allo Rapido",
     "logout": "Se déconnecter",
     "logoutConfirm": "Êtes-vous sûr de vouloir vous déconnecter ?",
     "cancel": "Annuler",

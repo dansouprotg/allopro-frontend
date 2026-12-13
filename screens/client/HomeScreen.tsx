@@ -1,41 +1,45 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  View,
+  FlatList,
+  Image,
+  RefreshControl,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
   Text,
   TextInput,
-  ScrollView,
   TouchableOpacity,
-  StyleSheet,
-  StatusBar,
-  FlatList,
-  RefreshControl,
-  Image,
+  View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import i18n from '../../utils/i18n';
 import { useAuth } from '../../store/authStore';
-import { COLORS, SIZES, SHADOWS, FONTS, CATEGORY_COLORS } from '../../constants/theme';
+import { CATEGORY_COLORS, COLORS, FONTS, GRADIENTS, RADII, SHADOWS, SIZES } from '../../constants/theme';
 import { API_ENDPOINTS, createApiUrl } from '../../services/api';
 import { CardListSkeleton, RowListSkeleton } from '../../components/SkeletonLoader';
 import {
   AppBellIcon,
-  AppBriefcaseIcon,
+  AppCloseIcon,
   AppFilterIcon,
   AppSearchIcon,
-  AppStarIcon,
-  AppUserIcon,
-  ServiceCategoryIcon,
 } from '../../components/AppIcons';
+import { GradientBox } from '../../components/ui/GradientBox';
+import { Chip } from '../../components/ui/Chip';
+import { PromoCard } from '../../components/ui/PromoCard';
+import { ServiceCard, TRADE_IMAGES } from '../../components/ui/ServiceCard';
+import { ProviderCard } from '../../components/ui/ProviderCard';
+import { ActiveBookingCard } from '../../components/ui/ActiveBookingCard';
+import { EmptyState } from '../../components/ui/EmptyState';
 
 const SERVICE_CATEGORIES = [
-  { id: '1', key: 'plumbing', icon: 'water-pump' },
-  { id: '2', key: 'electrical', icon: 'lightning-bolt' },
-  { id: '3', key: 'carpentry', icon: 'hammer-wrench' },
-  { id: '4', key: 'painting', icon: 'format-paint' },
-  { id: '5', key: 'cleaning', icon: 'broom' },
-  { id: '6', key: 'hairBeauty', icon: 'content-cut' },
-  { id: '7', key: 'mechanic', icon: 'car-wrench' },
-  { id: '8', key: 'acRepair', icon: 'air-conditioner' },
+  { id: '1', key: 'plumbing' },
+  { id: '2', key: 'electrical' },
+  { id: '3', key: 'carpentry' },
+  { id: '4', key: 'painting' },
+  { id: '5', key: 'cleaning' },
+  { id: '6', key: 'hairBeauty' },
+  { id: '7', key: 'mechanic' },
+  { id: '8', key: 'acRepair' },
 ];
 
 const DB_SPECIALTIES: Record<string, string> = {
@@ -50,32 +54,20 @@ const DB_SPECIALTIES: Record<string, string> = {
 };
 
 const FEATURED_TRADES = [
-  {
-    id: 'plumbing',
-    key: 'plumbing',
-    image: require('../../assets/illustrations/trade-plumbing.png'),
-  },
-  {
-    id: 'electrical',
-    key: 'electrical',
-    image: require('../../assets/illustrations/trade-electrical.png'),
-  },
-  {
-    id: 'carpentry',
-    key: 'carpentry',
-    image: require('../../assets/illustrations/trade-carpentry.png'),
-  },
-  {
-    id: 'painting',
-    key: 'painting',
-    image: require('../../assets/illustrations/trade-painting.png'),
-  },
+  { id: 'plumbing', key: 'plumbing', badge: 'Top Rated' },
+  { id: 'electrical', key: 'electrical', badge: 'Same Day' },
+  { id: 'carpentry', key: 'carpentry', badge: 'Verified' },
+  { id: 'cleaning', key: 'cleaning', badge: 'Popular' },
 ];
 
+const SUGGESTION_KEYS = ['plumbing', 'electrical', 'cleaning', 'acRepair', 'painting'] as const;
+
 const HomeScreen = ({ navigation }: any) => {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
+  const insets = useSafeAreaInsets();
   const [searchQuery, setSearchQuery] = useState('');
   const [vendors, setVendors] = useState<any[]>([]);
+  const [activeBooking, setActiveBooking] = useState<any | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -85,6 +77,19 @@ const HomeScreen = ({ navigation }: any) => {
       const vendorsData = await vendorsRes.json();
       if (vendorsData.vendors) {
         setVendors(vendorsData.vendors);
+      }
+
+      if (token) {
+        const bookingsRes = await fetch(createApiUrl(API_ENDPOINTS.BOOKINGS), {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const bookingsData = await bookingsRes.json();
+        if (Array.isArray(bookingsData.bookings)) {
+          const active = bookingsData.bookings.find(
+            (b: any) => b.status === 'CONFIRMED' || b.status === 'IN_PROGRESS' || b.status === 'PENDING'
+          );
+          setActiveBooking(active || null);
+        }
       }
     } catch (error) {
       console.log('Error fetching data:', error);
@@ -96,16 +101,23 @@ const HomeScreen = ({ navigation }: any) => {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [token]);
 
   const onRefresh = () => {
     setRefreshing(true);
     fetchData();
   };
 
-  const greeting = user
-    ? `${i18n.t('home.hello')}, ${user.firstName}`
-    : i18n.t('home.hello');
+  const firstName = user?.firstName || 'Guest';
+
+  const filteredVendors = searchQuery.trim()
+    ? vendors.filter((v) => {
+        const q = searchQuery.toLowerCase();
+        const name = `${v.firstName} ${v.lastName}`.toLowerCase();
+        const prof = (v.profile?.profession || '').toLowerCase();
+        return name.includes(q) || prof.includes(q);
+      })
+    : vendors;
 
   const renderCategoryItem = ({
     item,
@@ -119,8 +131,8 @@ const HomeScreen = ({ navigation }: any) => {
 
     return (
       <TouchableOpacity
-        style={styles.categoryItem}
-        activeOpacity={0.75}
+        style={styles.categoryCard}
+        activeOpacity={0.82}
         onPress={() =>
           navigation.navigate('VendorList', {
             specialty: dbSpecialtyName,
@@ -128,8 +140,12 @@ const HomeScreen = ({ navigation }: any) => {
           })
         }
       >
-        <View style={[styles.categoryIconContainer, { backgroundColor: colorScheme.bg }]}>
-          <ServiceCategoryIcon categoryKey={item.key} size={26} color={colorScheme.icon} />
+        <View style={[styles.categoryImageWrap, { backgroundColor: colorScheme.bg }]}>
+          <Image
+            source={TRADE_IMAGES[item.key] || TRADE_IMAGES.repair}
+            style={styles.categoryImage}
+            resizeMode="cover"
+          />
         </View>
         <Text style={styles.categoryLabel} numberOfLines={1}>
           {i18n.t(`services.${item.key}`)}
@@ -138,530 +154,458 @@ const HomeScreen = ({ navigation }: any) => {
     );
   };
 
-  const filteredVendors = searchQuery.trim()
-    ? vendors.filter((v) => {
-        const q = searchQuery.toLowerCase();
-        const name = `${v.firstName} ${v.lastName}`.toLowerCase();
-        const prof = (v.profile?.profession || '').toLowerCase();
-        return name.includes(q) || prof.includes(q);
-      })
-    : vendors;
-
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
+    <View style={styles.container}>
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.primaryNavy} />
 
       <ScrollView
         style={styles.scrollView}
         showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
             colors={[COLORS.primary]}
-            tintColor={COLORS.primary}
+            tintColor={COLORS.white}
           />
         }
       >
-        {/* Header */}
-        <View style={styles.header}>
-          <View>
-            <Text style={styles.greeting}>{greeting}</Text>
-            <TouchableOpacity onPress={() => navigation.navigate('Services')}>
-              <Text style={styles.headerSubtitle}>{i18n.t('home.whatService')}</Text>
-            </TouchableOpacity>
-          </View>
-          <TouchableOpacity style={styles.notifButton} activeOpacity={0.75}>
-            <AppBellIcon size={20} color={COLORS.textPrimary} />
-            <View style={styles.notifBadge}>
-              <Text style={styles.notifBadgeText}>2</Text>
-            </View>
-          </TouchableOpacity>
-        </View>
-
-        {/* Search Bar */}
-        <View style={styles.searchContainer}>
-          <View style={styles.searchBar}>
-            <AppSearchIcon size={19} color={COLORS.textMuted} />
-            <TextInput
-              style={styles.searchInput}
-              placeholder={i18n.t('home.searchPlaceholder')}
-              placeholderTextColor={COLORS.textMuted}
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-            />
-          </View>
-          <TouchableOpacity
-            style={styles.filterButton}
-            activeOpacity={0.8}
-            onPress={() => navigation.navigate('Services')}
-          >
-            <AppFilterIcon size={20} color={COLORS.white} />
-          </TouchableOpacity>
-        </View>
-
-        {/* Service Categories */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>{i18n.t('home.categories')}</Text>
-            <TouchableOpacity onPress={() => navigation.navigate('Services')}>
-              <Text style={styles.seeAllText}>{i18n.t('home.seeAll')}</Text>
-            </TouchableOpacity>
-          </View>
-          <FlatList
-            data={SERVICE_CATEGORIES}
-            renderItem={renderCategoryItem}
-            keyExtractor={(item) => item.id}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.categoriesList}
-          />
-        </View>
-
-        {/* Illustrated Handyman Banner */}
-        <TouchableOpacity
-          style={styles.promoBanner}
-          activeOpacity={0.9}
-          onPress={() => navigation.navigate('Services')}
+        {/* Qwash-style Deep Blue Gradient Header */}
+        <GradientBox
+          colors={GRADIENTS.header}
+          style={[styles.heroHeader, { paddingTop: Math.max(insets.top + 12, 24) }]}
         >
-          <View style={styles.promoContent}>
-            <Text style={styles.promoTitle}>{i18n.t('home.whatService')}</Text>
-            <Text style={styles.promoSubtitle}>{i18n.t('tagline')}</Text>
-            <View style={styles.promoButton}>
-              <Text style={styles.promoButtonText}>{i18n.t('home.getStarted')}</Text>
+          <View style={styles.topActionBar}>
+            <View style={styles.brandRow}>
+              <View style={styles.brandMark}>
+                <Image
+                  source={require('../../assets/allo-logo.png')}
+                  style={styles.brandLogo}
+                  resizeMode="contain"
+                />
+              </View>
+              <Text style={styles.brandName}>{i18n.t('appName')}</Text>
+            </View>
+
+            <View style={styles.headerButtons}>
+              <TouchableOpacity
+                style={styles.headerCircleBtn}
+                onPress={() => navigation.navigate('Services')}
+                activeOpacity={0.8}
+                accessibilityLabel="Search services"
+              >
+                <AppSearchIcon size={18} color={COLORS.white} />
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.headerCircleBtn}
+                onPress={() => navigation.navigate('Bookings')}
+                activeOpacity={0.8}
+                accessibilityLabel="Notifications"
+              >
+                <AppBellIcon size={18} color={COLORS.white} />
+                {activeBooking ? <View style={styles.notifDot} /> : null}
+              </TouchableOpacity>
             </View>
           </View>
-          <View style={styles.promoIllustrationBox}>
-            <Image
-              source={require('../../assets/illustrations/hero-handyman.png')}
-              style={styles.promoIllustration}
-              resizeMode="contain"
-            />
-          </View>
-        </TouchableOpacity>
+        </GradientBox>
 
-        {/* Featured Trades */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>{i18n.t('home.featuredServices')}</Text>
-            <TouchableOpacity onPress={() => navigation.navigate('Services')}>
-              <Text style={styles.seeAllText}>{i18n.t('home.seeAll')}</Text>
+        {/* Sliding Rounded White Sheet */}
+        <View style={styles.sheet}>
+          {/* Mixed-Weight Greeting */}
+          <View style={styles.greetingBlock}>
+            <Text style={styles.greetingTitle}>
+              {i18n.t('home.hello')} <Text style={styles.greetingName}>{firstName},</Text>{' '}
+              <Text style={styles.greetingLight}>ready?</Text>
+            </Text>
+            <Text style={styles.greetingSub}>{i18n.t('home.whatService')}</Text>
+          </View>
+
+          {/* Floating Pill Search Bar */}
+          <View style={styles.searchRow}>
+            <View style={styles.searchPill}>
+              <AppSearchIcon size={18} color={COLORS.textMuted} />
+              <TextInput
+                style={styles.searchInput}
+                placeholder={i18n.t('home.searchPlaceholder')}
+                placeholderTextColor={COLORS.textMuted}
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+              />
+              {searchQuery.length > 0 ? (
+                <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                  <AppCloseIcon size={16} color={COLORS.textMuted} />
+                </TouchableOpacity>
+              ) : null}
+            </View>
+            <TouchableOpacity
+              style={styles.filterCircleBtn}
+              activeOpacity={0.85}
+              onPress={() => navigation.navigate('Services')}
+              accessibilityLabel="Filter services"
+            >
+              <AppFilterIcon size={19} color={COLORS.white} />
             </TouchableOpacity>
           </View>
 
-          <FlatList
-            data={FEATURED_TRADES}
+          {/* Suggestion Chips */}
+          <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            keyExtractor={(item) => item.id}
-            contentContainerStyle={styles.featuredList}
-            renderItem={({ item }) => (
-              <TouchableOpacity
-                style={styles.featuredCard}
-                activeOpacity={0.85}
-                onPress={() =>
-                  navigation.navigate('VendorList', {
-                    specialty: DB_SPECIALTIES[item.key] || item.key,
-                    categoryName: i18n.t(`services.${item.key}`),
-                  })
-                }
-              >
-                <View style={styles.featuredImageWrap}>
-                  <Image source={item.image} style={styles.featuredImage} resizeMode="cover" />
-                </View>
-                <View style={styles.featuredInfo}>
-                  <Text style={styles.featuredName} numberOfLines={1}>
-                    {i18n.t(`services.${item.key}`)}
-                  </Text>
-                  <Text style={styles.featuredCategory} numberOfLines={1}>
-                    {i18n.t('common.available')}
-                  </Text>
-                </View>
-              </TouchableOpacity>
-            )}
-          />
-        </View>
+            contentContainerStyle={styles.suggestionsRow}
+          >
+            {SUGGESTION_KEYS.map((key) => {
+              const label = i18n.t(`services.${key}`);
+              return (
+                <Chip
+                  key={key}
+                  label={label}
+                  onPress={() =>
+                    navigation.navigate('VendorList', {
+                      specialty: DB_SPECIALTIES[key] || key,
+                      categoryName: label,
+                    })
+                  }
+                />
+              );
+            })}
+          </ScrollView>
 
-        {/* Top Providers */}
-        <View style={[styles.section, { marginBottom: SIZES.spacing32 }]}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>{i18n.t('home.topProviders')}</Text>
-            <TouchableOpacity onPress={() => navigation.navigate('Services')}>
-              <Text style={styles.seeAllText}>{i18n.t('home.seeAll')}</Text>
-            </TouchableOpacity>
+          {/* Horizontally Scrollable Illustrated Categories */}
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>{i18n.t('home.categories')}</Text>
+              <TouchableOpacity
+                style={styles.seeAllBtn}
+                onPress={() => navigation.navigate('Services')}
+              >
+                <Text style={styles.seeAllText}>{i18n.t('home.seeAll')}</Text>
+              </TouchableOpacity>
+            </View>
+
+            <FlatList
+              data={SERVICE_CATEGORIES}
+              renderItem={renderCategoryItem}
+              keyExtractor={(item) => item.id}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.horizontalList}
+            />
           </View>
 
-          {isLoading ? (
-            <View style={{ paddingHorizontal: SIZES.spacing20 }}>
-              <CardListSkeleton />
-              <View style={{ height: 12 }} />
-              <RowListSkeleton count={3} />
-            </View>
-          ) : filteredVendors.length > 0 ? (
-            filteredVendors.slice(0, 5).map((item) => {
-              const profile = item.profile || {};
-              const imageUrl =
-                profile.images && profile.images.length > 0 ? profile.images[0] : null;
-              return (
-                <TouchableOpacity
-                  key={item.id}
-                  style={styles.providerCard}
-                  activeOpacity={0.8}
-                  onPress={() => navigation.navigate('VendorDetail', { vendorId: item.id })}
-                >
-                  <View style={styles.providerAvatar}>
-                    {imageUrl ? (
-                      <Image source={{ uri: imageUrl }} style={styles.providerAvatarImg} />
-                    ) : (
-                      <AppBriefcaseIcon size={22} color={COLORS.primary} />
-                    )}
-                  </View>
-                  <View style={styles.providerInfo}>
-                    <Text style={styles.providerName}>
-                      {item.firstName} {item.lastName}
-                    </Text>
-                    <Text style={styles.providerService}>
-                      {profile.profession || i18n.t('common.available')}
-                    </Text>
-                    <View style={styles.ratingRow}>
-                      <AppStarIcon size={12} color={COLORS.accent} />
-                      <Text style={styles.ratingTextSmall}>
-                        {profile.averageRating || '5.0'}
-                      </Text>
-                      <Text style={styles.providerJobs}>• {profile.totalJobs || '0'} jobs</Text>
-                    </View>
-                  </View>
-                  <TouchableOpacity
-                    style={styles.bookBtn}
-                    activeOpacity={0.85}
-                    onPress={() => navigation.navigate('VendorDetail', { vendorId: item.id })}
-                  >
-                    <Text style={styles.bookBtnText}>{i18n.t('home.bookNow')}</Text>
-                  </TouchableOpacity>
+          {/* Active Booking Step Tracker Card (Qwash style when present) */}
+          {activeBooking ? (
+            <View style={styles.sectionPadded}>
+              <View style={styles.sectionHeaderNoPad}>
+                <Text style={styles.sectionTitle}>{i18n.t('bookings.title')}</Text>
+                <TouchableOpacity onPress={() => navigation.navigate('Bookings')}>
+                  <Text style={styles.seeAllText}>{i18n.t('home.seeAll')}</Text>
                 </TouchableOpacity>
-              );
-            })
-          ) : (
-            <View style={styles.emptyFeaturedContainer}>
-              <View style={styles.emptyAvatar}>
-                <AppUserIcon size={22} color={COLORS.primary} />
               </View>
-              <Text style={styles.emptyFeaturedText}>No active artisans registered yet</Text>
+              <ActiveBookingCard
+                booking={activeBooking}
+                onPress={() => navigation.navigate('Bookings')}
+              />
             </View>
-          )}
+          ) : null}
+
+          {/* Bleeding-Mascot Promo Card */}
+          <View style={styles.sectionPadded}>
+            <PromoCard
+              title={i18n.t('home.whatService')}
+              subtitle={i18n.t('tagline')}
+              ctaLabel={i18n.t('home.getStarted')}
+              onPress={() => navigation.navigate('Services')}
+            />
+          </View>
+
+          {/* Featured Services Carousel */}
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>{i18n.t('home.featuredServices')}</Text>
+              <TouchableOpacity onPress={() => navigation.navigate('Services')}>
+                <Text style={styles.seeAllText}>{i18n.t('home.seeAll')}</Text>
+              </TouchableOpacity>
+            </View>
+
+            <FlatList
+              data={FEATURED_TRADES}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyExtractor={(item) => item.id}
+              contentContainerStyle={styles.horizontalList}
+              renderItem={({ item }) => (
+                <ServiceCard
+                  compact
+                  categoryKey={item.key}
+                  badge={item.badge}
+                  title={i18n.t(`services.${item.key}`)}
+                  subtitle={i18n.t('common.available')}
+                  onPress={() =>
+                    navigation.navigate('VendorList', {
+                      specialty: DB_SPECIALTIES[item.key] || item.key,
+                      categoryName: i18n.t(`services.${item.key}`),
+                    })
+                  }
+                />
+              )}
+            />
+          </View>
+
+          {/* Top Providers */}
+          <View style={styles.sectionPadded}>
+            <View style={styles.sectionHeaderNoPad}>
+              <Text style={styles.sectionTitle}>{i18n.t('home.topProviders')}</Text>
+              <TouchableOpacity onPress={() => navigation.navigate('Services')}>
+                <Text style={styles.seeAllText}>{i18n.t('home.seeAll')}</Text>
+              </TouchableOpacity>
+            </View>
+
+            {isLoading ? (
+              <View style={{ marginTop: 12 }}>
+                <CardListSkeleton />
+                <View style={{ height: 12 }} />
+                <RowListSkeleton count={3} />
+              </View>
+            ) : filteredVendors.length > 0 ? (
+              <View style={styles.providersStack}>
+                {filteredVendors.slice(0, 5).map((vendor, index) => (
+                  <ProviderCard
+                    key={vendor.id}
+                    vendor={vendor}
+                    index={index}
+                    availableLabel={i18n.t('common.available')}
+                    onPress={() => navigation.navigate('VendorDetail', { vendorId: vendor.id })}
+                  />
+                ))}
+              </View>
+            ) : (
+              <View style={{ marginTop: 12 }}>
+                <EmptyState
+                  variant="professionals"
+                  title="No matching pros yet"
+                  subtitle={
+                    searchQuery.trim()
+                      ? 'Try another search term or browse all 12 service categories.'
+                      : 'Verified Allo Rapido professionals near you will appear here once registered.'
+                  }
+                  ctaLabel={i18n.t('services.allServices')}
+                  onCtaPress={() => navigation.navigate('Services')}
+                />
+              </View>
+            )}
+          </View>
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.backgroundSecondary,
+    backgroundColor: COLORS.background,
   },
   scrollView: {
     flex: 1,
   },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: SIZES.spacing20,
-    paddingTop: SIZES.spacing16,
-    paddingBottom: SIZES.spacing8,
-    backgroundColor: COLORS.background,
+  scrollContent: {
+    paddingBottom: 112,
   },
-  greeting: {
-    fontSize: SIZES.xxl,
+  heroHeader: {
+    paddingHorizontal: SIZES.spacing20,
+    paddingBottom: 42,
+  },
+  topActionBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  brandMark: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: COLORS.white,
+    justifyContent: 'center',
+    alignItems: 'center',
+    overflow: 'hidden',
+  },
+  brandLogo: {
+    width: 30,
+    height: 30,
+  },
+  brandName: {
+    fontSize: SIZES.lg,
+    color: COLORS.white,
+    ...FONTS.extraBold,
+    letterSpacing: -0.3,
+  },
+  headerButtons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  headerCircleBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.22)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  notifDot: {
+    position: 'absolute',
+    top: 10,
+    right: 11,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: COLORS.accent,
+  },
+  sheet: {
+    marginTop: -24,
+    backgroundColor: COLORS.background,
+    borderTopLeftRadius: RADII.sheet,
+    borderTopRightRadius: RADII.sheet,
+    paddingTop: SIZES.spacing24,
+  },
+  greetingBlock: {
+    paddingHorizontal: SIZES.spacing20,
+  },
+  greetingTitle: {
+    fontSize: 25,
     color: COLORS.textPrimary,
     ...FONTS.extraBold,
+    letterSpacing: -0.4,
   },
-  headerSubtitle: {
+  greetingName: {
+    color: COLORS.primary,
+  },
+  greetingLight: {
+    ...FONTS.medium,
+    color: COLORS.textSecondary,
+  },
+  greetingSub: {
     fontSize: SIZES.md,
     color: COLORS.textSecondary,
-    marginTop: SIZES.spacing2,
+    marginTop: 4,
   },
-  notifButton: {
-    width: 42,
-    height: 42,
-    borderRadius: SIZES.radiusMd,
-    backgroundColor: COLORS.backgroundSecondary,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  notifBadge: {
-    position: 'absolute',
-    top: 5,
-    right: 5,
-    backgroundColor: COLORS.accent,
-    borderRadius: 4,
-    width: 16,
-    height: 16,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  notifBadgeText: {
-    color: COLORS.white,
-    fontSize: 9,
-    ...FONTS.bold,
-  },
-  searchContainer: {
+  searchRow: {
     flexDirection: 'row',
+    alignItems: 'center',
     paddingHorizontal: SIZES.spacing20,
-    paddingVertical: SIZES.spacing16,
+    marginTop: SIZES.spacing16,
     gap: 10,
-    backgroundColor: COLORS.background,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
   },
-  searchBar: {
+  searchPill: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.backgroundSecondary,
-    borderRadius: SIZES.radiusMd,
-    paddingHorizontal: SIZES.spacing12,
+    borderRadius: RADII.pill,
+    paddingHorizontal: SIZES.spacing16,
+    minHeight: 50,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: COLORS.borderLight,
+    ...SHADOWS.small,
   },
   searchInput: {
     flex: 1,
-    paddingVertical: SIZES.spacing12,
-    paddingLeft: SIZES.spacing8,
+    marginLeft: 10,
     fontSize: SIZES.md,
     color: COLORS.textPrimary,
+    ...FONTS.medium,
   },
-  filterButton: {
-    width: 46,
-    height: 46,
-    borderRadius: SIZES.radiusMd,
-    backgroundColor: COLORS.primary,
+  filterCircleBtn: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: COLORS.accent,
     justifyContent: 'center',
     alignItems: 'center',
+    ...SHADOWS.small,
+  },
+  suggestionsRow: {
+    paddingHorizontal: SIZES.spacing20,
+    paddingTop: SIZES.spacing12,
+    gap: 8,
   },
   section: {
-    marginTop: SIZES.spacing20,
+    marginTop: SIZES.spacing24,
+  },
+  sectionPadded: {
+    marginTop: SIZES.spacing24,
+    paddingHorizontal: SIZES.spacing20,
   },
   sectionHeader: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: SIZES.spacing20,
+    marginBottom: SIZES.spacing12,
+  },
+  sectionHeaderNoPad: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     marginBottom: SIZES.spacing12,
   },
   sectionTitle: {
     fontSize: SIZES.lg,
     color: COLORS.textPrimary,
-    ...FONTS.bold,
+    ...FONTS.extraBold,
+    letterSpacing: -0.2,
+  },
+  seeAllBtn: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingLeft: 12,
   },
   seeAllText: {
     fontSize: SIZES.md,
     color: COLORS.primary,
-    ...FONTS.semiBold,
+    ...FONTS.bold,
   },
-  categoriesList: {
-    paddingHorizontal: SIZES.spacing16,
-    gap: 10,
+  horizontalList: {
+    paddingHorizontal: SIZES.spacing20,
+    gap: 12,
   },
-  categoryItem: {
+  categoryCard: {
+    width: 92,
+    backgroundColor: COLORS.white,
+    borderRadius: RADII.lg,
+    padding: 8,
     alignItems: 'center',
-    width: 78,
-  },
-  categoryIconContainer: {
-    width: 58,
-    height: 58,
-    borderRadius: SIZES.radiusMd,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: SIZES.spacing6,
+    borderColor: COLORS.borderLight,
+    ...SHADOWS.small,
+  },
+  categoryImageWrap: {
+    width: 74,
+    height: 68,
+    borderRadius: RADII.md,
+    overflow: 'hidden',
+    marginBottom: 8,
+  },
+  categoryImage: {
+    width: '100%',
+    height: '100%',
   },
   categoryLabel: {
-    fontSize: SIZES.xs,
-    color: COLORS.textPrimary,
-    ...FONTS.semiBold,
+    fontSize: 12,
+    color: COLORS.textInk,
+    ...FONTS.bold,
     textAlign: 'center',
-    width: 74,
   },
-  promoBanner: {
-    marginHorizontal: SIZES.spacing20,
-    marginTop: SIZES.spacing20,
-    borderRadius: SIZES.radiusLg,
-    backgroundColor: COLORS.primary,
-    padding: SIZES.spacing16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    overflow: 'hidden',
-  },
-  promoContent: {
-    flex: 1,
-    paddingRight: SIZES.spacing10,
-  },
-  promoTitle: {
-    fontSize: SIZES.lg,
-    color: COLORS.white,
-    ...FONTS.bold,
-    marginBottom: SIZES.spacing4,
-  },
-  promoSubtitle: {
-    fontSize: SIZES.sm,
-    color: 'rgba(255,255,255,0.88)',
-    marginBottom: SIZES.spacing12,
-    lineHeight: 18,
-  },
-  promoButton: {
-    backgroundColor: COLORS.accent,
-    paddingVertical: SIZES.spacing8,
-    paddingHorizontal: SIZES.spacing16,
-    borderRadius: SIZES.radiusSm,
-    alignSelf: 'flex-start',
-  },
-  promoButtonText: {
-    color: COLORS.white,
-    fontSize: SIZES.sm,
-    ...FONTS.bold,
-  },
-  promoIllustrationBox: {
-    width: 96,
-    height: 96,
-    backgroundColor: COLORS.white,
-    borderRadius: SIZES.radiusMd,
-    overflow: 'hidden',
-    padding: 4,
-  },
-  promoIllustration: {
-    width: '100%',
-    height: '100%',
-  },
-  featuredList: {
-    paddingHorizontal: SIZES.spacing16,
+  providersStack: {
     gap: 12,
-  },
-  featuredCard: {
-    width: 154,
-    backgroundColor: COLORS.backgroundCard,
-    borderRadius: SIZES.radiusLg,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    ...SHADOWS.small,
-  },
-  featuredImageWrap: {
-    width: '100%',
-    height: 124,
-    backgroundColor: COLORS.backgroundGray,
-  },
-  featuredImage: {
-    width: '100%',
-    height: '100%',
-  },
-  featuredInfo: {
-    padding: SIZES.spacing10,
-  },
-  featuredName: {
-    fontSize: SIZES.md,
-    color: COLORS.textPrimary,
-    ...FONTS.bold,
-    marginBottom: 2,
-  },
-  featuredCategory: {
-    fontSize: SIZES.xs,
-    color: COLORS.primary,
-    ...FONTS.semiBold,
-  },
-  ratingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginTop: 2,
-  },
-  ratingTextSmall: {
-    fontSize: SIZES.xs,
-    color: COLORS.textPrimary,
-    ...FONTS.bold,
-  },
-  providerCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginHorizontal: SIZES.spacing20,
-    marginBottom: SIZES.spacing10,
-    padding: SIZES.spacing12,
-    backgroundColor: COLORS.backgroundCard,
-    borderRadius: SIZES.radiusMd,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    ...SHADOWS.small,
-  },
-  providerAvatar: {
-    width: 50,
-    height: 50,
-    borderRadius: SIZES.radiusMd,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: SIZES.spacing12,
-    backgroundColor: COLORS.primarySoft,
-    overflow: 'hidden',
-  },
-  providerAvatarImg: {
-    width: '100%',
-    height: '100%',
-  },
-  providerInfo: {
-    flex: 1,
-  },
-  providerName: {
-    fontSize: SIZES.md,
-    color: COLORS.textPrimary,
-    ...FONTS.bold,
-  },
-  providerService: {
-    fontSize: SIZES.xs,
-    color: COLORS.primary,
-    ...FONTS.semiBold,
-    marginTop: 2,
-  },
-  providerJobs: {
-    fontSize: SIZES.xs,
-    color: COLORS.textMuted,
-  },
-  bookBtn: {
-    backgroundColor: COLORS.accent,
-    paddingVertical: SIZES.spacing8,
-    paddingHorizontal: SIZES.spacing12,
-    borderRadius: SIZES.radiusSm,
-  },
-  bookBtnText: {
-    color: COLORS.white,
-    fontSize: SIZES.xs,
-    ...FONTS.bold,
-  },
-  emptyFeaturedContainer: {
-    padding: SIZES.spacing16,
-    backgroundColor: COLORS.white,
-    borderRadius: SIZES.radiusMd,
-    marginHorizontal: SIZES.spacing20,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  emptyAvatar: {
-    width: 40,
-    height: 40,
-    borderRadius: SIZES.radiusSm,
-    backgroundColor: COLORS.primarySoft,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  emptyFeaturedText: {
-    color: COLORS.textSecondary,
-    fontSize: SIZES.sm,
-    ...FONTS.medium,
   },
 });
 

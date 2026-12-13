@@ -1,32 +1,37 @@
 import React, { useState } from 'react';
 import {
-  View,
+  Alert,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
   Text,
   TouchableOpacity,
-  StyleSheet,
-  StatusBar,
-  ScrollView,
-  Alert,
+  View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { 
-  UserCog, 
-  Languages, 
-  ShieldCheck, 
-  Bell, 
-  HelpCircle, 
-  LogOut, 
-  ChevronRight,
-  Briefcase,
-  User,
-  Info
-} from 'lucide-react-native';
-import i18n, { setLanguage, getCurrentLanguage } from '../../utils/i18n';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import i18n, { getCurrentLanguage, setLanguage } from '../../utils/i18n';
 import { useAuth } from '../../store/authStore';
-import { COLORS, SIZES, SHADOWS, FONTS } from '../../constants/theme';
+import { COLORS, FONTS, GRADIENTS, RADII, SHADOWS, SIZES } from '../../constants/theme';
+import {
+  AppBellIcon,
+  AppBriefcaseIcon,
+  AppChevronRightIcon,
+  AppGlobeIcon,
+  AppHelpIcon,
+  AppInfoIcon,
+  AppLogOutIcon,
+  AppMapPinIcon,
+  AppPhoneIcon,
+  AppShieldIcon,
+  AppUserIcon,
+} from '../../components/AppIcons';
+import { GradientBox } from '../../components/ui/GradientBox';
+import { Avatar } from '../../components/ui/Avatar';
+import { Button } from '../../components/ui/Button';
 
 const ProfileScreen = ({ navigation }: any) => {
   const { user, logout } = useAuth();
+  const insets = useSafeAreaInsets();
   const [currentLang, setCurrentLang] = useState(getCurrentLanguage());
 
   const toggleLanguage = async () => {
@@ -36,248 +41,334 @@ const ProfileScreen = ({ navigation }: any) => {
   };
 
   const handleLogout = () => {
-    Alert.alert(
-      i18n.t('profile.logout'),
-      i18n.t('profile.logoutConfirm'),
-      [
-        { text: i18n.t('profile.cancel'), style: 'cancel' },
-        {
-          text: i18n.t('profile.confirm'),
-          style: 'destructive',
-          onPress: () => logout(),
-        },
-      ]
-    );
+    Alert.alert(i18n.t('profile.logout'), i18n.t('profile.logoutConfirm'), [
+      { text: i18n.t('profile.cancel'), style: 'cancel' },
+      {
+        text: i18n.t('profile.confirm'),
+        style: 'destructive',
+        onPress: () => logout(),
+      },
+    ]);
   };
 
-  const initials = user
-    ? `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`.toUpperCase()
-    : 'AP';
+  const completionPct = user?.phone && user?.email ? '100% Complete' : '80% Complete';
 
   const menuItems = [
+    ...(user?.role === 'VENDOR'
+      ? [
+          {
+            icon: <AppBriefcaseIcon size={20} color={COLORS.primaryDeep} />,
+            tint: COLORS.primarySoft,
+            label: 'Edit Business Profile',
+            value: 'Services & NIN status',
+            onPress: () => navigation.navigate('EditVendorProfile'),
+          },
+        ]
+      : []),
     {
-      IconComponent: UserCog,
+      icon: <AppUserIcon size={20} color={COLORS.primary} />,
+      tint: COLORS.primarySoft,
       label: i18n.t('profile.editProfile'),
-      onPress: () => {},
-      color: COLORS.primary,
+      value: `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || undefined,
+      onPress: () =>
+        Alert.alert(i18n.t('profile.editProfile'), 'Account details synced with Allo Rapido.'),
     },
-    ...(user?.role === 'VENDOR' ? [{
-      IconComponent: Briefcase,
-      label: 'Edit Business Profile',
-      onPress: () => navigation.navigate('EditVendorProfile'),
-      color: COLORS.success,
-    }] : []),
     {
-      IconComponent: Languages,
+      icon: <AppGlobeIcon size={20} color={COLORS.primaryDeep} />,
+      tint: COLORS.primaryUltraLight,
       label: i18n.t('profile.language'),
       value: currentLang === 'fr' ? i18n.t('profile.french') : i18n.t('profile.english'),
       onPress: toggleLanguage,
-      color: COLORS.info,
     },
     {
-      IconComponent: Bell,
+      icon: <AppBellIcon size={20} color={COLORS.accent} />,
+      tint: COLORS.accentSoft,
       label: i18n.t('profile.notifications'),
-      onPress: () => {},
-      color: COLORS.accent,
+      value: 'Booking & chat alerts on',
+      onPress: () => navigation.navigate(user?.role === 'VENDOR' ? 'Calendar' : 'Bookings'),
     },
     {
-      IconComponent: HelpCircle,
+      icon: <AppHelpIcon size={20} color={COLORS.primary} />,
+      tint: COLORS.primarySoft,
       label: i18n.t('profile.helpSupport'),
-      onPress: () => {},
-      color: COLORS.success,
+      onPress: () =>
+        Alert.alert(i18n.t('profile.helpSupport'), 'Contact Allo Rapido support via chat or bookings.'),
     },
     {
-      IconComponent: Info,
+      icon: <AppInfoIcon size={20} color={COLORS.textSecondary} />,
+      tint: COLORS.backgroundGray,
       label: i18n.t('profile.about'),
-      value: i18n.t('profile.version') + ' 1.0.0',
+      value: `${i18n.t('profile.version')} 1.0.0`,
       onPress: () => {},
-      color: COLORS.textSecondary,
     },
   ];
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
+    <View style={styles.container}>
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.primaryNavy} />
 
-      <ScrollView showsVerticalScrollIndicator={false}>
-        {/* Header */}
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>{i18n.t('profile.title')}</Text>
-        </View>
-
-        {/* Profile Card */}
-        <View style={styles.profileCard}>
-          <View style={styles.avatarContainer}>
-            <Text style={styles.avatarText}>{initials}</Text>
-          </View>
-          <Text style={styles.userName}>
-            {user ? `${user.firstName} ${user.lastName}` : 'Allo Pro User'}
-          </Text>
-          <Text style={styles.userEmail}>{user?.email || ''}</Text>
-          <View style={styles.roleBadge}>
-            {user?.role === 'VENDOR' ? (
-              <Briefcase size={14} color={COLORS.primary} />
-            ) : (
-              <User size={14} color={COLORS.primary} />
-            )}
-            <Text style={styles.roleText}>
-              {user?.role === 'VENDOR' ? i18n.t('auth.vendor') : i18n.t('auth.client')}
-            </Text>
-          </View>
-        </View>
-
-        {/* Menu Items */}
-        <View style={styles.menuSection}>
-          {menuItems.map((item, index) => (
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+        {/* Gradient Header */}
+        <GradientBox
+          colors={GRADIENTS.header}
+          style={[styles.headerGradient, { paddingTop: Math.max(insets.top + 14, 26) }]}
+        >
+          <View style={styles.headerTop}>
+            <Text style={styles.headerTitle}>{i18n.t('profile.title')}</Text>
             <TouchableOpacity
-              key={index}
-              style={styles.menuItem}
-              onPress={item.onPress}
-              activeOpacity={0.7}
+              style={styles.langPill}
+              onPress={toggleLanguage}
+              activeOpacity={0.8}
             >
-              <View style={[styles.menuIconBox, { backgroundColor: `${item.color}15` }]}>
-                <item.IconComponent size={22} color={item.color} />
-              </View>
-              <View style={styles.menuContent}>
-                <Text style={styles.menuLabel}>{item.label}</Text>
-                {item.value && <Text style={styles.menuValue}>{item.value}</Text>}
-              </View>
-              <ChevronRight size={22} color={COLORS.textMuted} />
+              <AppGlobeIcon size={15} color={COLORS.white} />
+              <Text style={styles.langPillText}>{currentLang.toUpperCase()}</Text>
             </TouchableOpacity>
-          ))}
+          </View>
+        </GradientBox>
+
+        {/* Overlapping White Sheet */}
+        <View style={styles.sheet}>
+          {/* Avatar + Ring + Completion Badge + Identity */}
+          <View style={styles.profileTop}>
+            <View style={styles.avatarOverlap}>
+              <Avatar index={0} size={88} ring badgeText={completionPct} />
+            </View>
+            <Text style={styles.userName}>
+              {user ? `${user.firstName} ${user.lastName}` : 'Allo Rapido User'}
+            </Text>
+            {user?.email ? <Text style={styles.userEmail}>{user.email}</Text> : null}
+
+            <View style={styles.rolePill}>
+              {user?.role === 'VENDOR' ? (
+                <AppShieldIcon size={15} color={COLORS.primary} />
+              ) : (
+                <AppUserIcon size={15} color={COLORS.primary} />
+              )}
+              <Text style={styles.roleText}>
+                {user?.role === 'VENDOR' ? i18n.t('auth.vendor') : i18n.t('auth.client')}
+              </Text>
+            </View>
+          </View>
+
+          {/* Saved Details / Address-Style Card (Qwash style) */}
+          <View style={styles.savedCard}>
+            <Text style={styles.groupTitle}>Account Details</Text>
+            <View style={styles.savedRow}>
+              <View style={[styles.iconChip, { backgroundColor: COLORS.primarySoft }]}>
+                <AppMapPinIcon size={18} color={COLORS.primary} />
+              </View>
+              <View style={styles.savedInfo}>
+                <Text style={styles.savedLabel}>Service Area</Text>
+                <Text style={styles.savedValue} numberOfLines={1}>
+                  Allo Rapido Verified Coverage
+                </Text>
+              </View>
+            </View>
+            <View style={styles.rowDivider} />
+            <View style={styles.savedRow}>
+              <View style={[styles.iconChip, { backgroundColor: COLORS.accentSoft }]}>
+                <AppPhoneIcon size={18} color={COLORS.accent} />
+              </View>
+              <View style={styles.savedInfo}>
+                <Text style={styles.savedLabel}>{i18n.t('auth.phone')}</Text>
+                <Text style={styles.savedValue} numberOfLines={1}>
+                  {user?.phone || user?.email || 'Verified Member'}
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          {/* Grouped Settings Card */}
+          <View style={styles.menuCard}>
+            {menuItems.map((item, idx) => (
+              <TouchableOpacity
+                key={item.label}
+                style={[styles.menuRow, idx < menuItems.length - 1 && styles.menuBorder]}
+                onPress={item.onPress}
+                activeOpacity={0.75}
+              >
+                <View style={[styles.iconChip, { backgroundColor: item.tint }]}>{item.icon}</View>
+                <View style={styles.menuTextCol}>
+                  <Text style={styles.menuLabel}>{item.label}</Text>
+                  {item.value ? <Text style={styles.menuValue}>{item.value}</Text> : null}
+                </View>
+                <AppChevronRightIcon size={18} color={COLORS.textMuted} />
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          {/* Outlined Destructive Log Out Button */}
+          <View style={styles.logoutWrap}>
+            <Button
+              title={i18n.t('profile.logout')}
+              variant="dangerOutline"
+              onPress={handleLogout}
+              icon={<AppLogOutIcon size={18} color={COLORS.error} />}
+            />
+          </View>
         </View>
-
-        {/* Logout */}
-        <TouchableOpacity style={styles.logoutButton} onPress={handleLogout} activeOpacity={0.7}>
-          <LogOut size={22} color={COLORS.error} />
-          <Text style={styles.logoutText}>{i18n.t('profile.logout')}</Text>
-        </TouchableOpacity>
-
-        <View style={{ height: SIZES.spacing32 }} />
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.backgroundSecondary,
-  },
-  header: {
-    paddingHorizontal: SIZES.spacing20,
-    paddingTop: SIZES.spacing16,
-    paddingBottom: SIZES.spacing8,
     backgroundColor: COLORS.background,
+  },
+  scrollContent: {
+    paddingBottom: 116,
+  },
+  headerGradient: {
+    paddingHorizontal: SIZES.spacing20,
+    paddingBottom: 64,
+  },
+  headerTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   headerTitle: {
-    fontSize: SIZES.xxl,
-    color: COLORS.textPrimary,
-    ...FONTS.bold,
-  },
-  profileCard: {
-    alignItems: 'center',
-    paddingVertical: SIZES.spacing24,
-    paddingHorizontal: SIZES.spacing20,
-    backgroundColor: COLORS.background,
-    borderBottomLeftRadius: SIZES.radiusXl,
-    borderBottomRightRadius: SIZES.radiusXl,
-    ...SHADOWS.small,
-  },
-  avatarContainer: {
-    width: 80,
-    height: 80,
-    borderRadius: SIZES.radiusFull,
-    backgroundColor: COLORS.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: SIZES.spacing12,
-    ...SHADOWS.medium,
-  },
-  avatarText: {
-    fontSize: SIZES.xxxl,
+    fontSize: 28,
     color: COLORS.white,
+    ...FONTS.extraBold,
+  },
+  langPill: {
+    minHeight: 40,
+    paddingHorizontal: 12,
+    borderRadius: RADII.pill,
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.22)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  langPillText: {
+    color: COLORS.white,
+    fontSize: 12,
     ...FONTS.bold,
+  },
+  sheet: {
+    marginTop: -26,
+    backgroundColor: COLORS.background,
+    borderTopLeftRadius: RADII.sheet,
+    borderTopRightRadius: RADII.sheet,
+    paddingHorizontal: SIZES.spacing20,
+    paddingBottom: SIZES.spacing20,
+  },
+  profileTop: {
+    alignItems: 'center',
+    marginTop: -44,
+    marginBottom: SIZES.spacing20,
+  },
+  avatarOverlap: {
+    marginBottom: 10,
   },
   userName: {
     fontSize: SIZES.xl,
     color: COLORS.textPrimary,
-    ...FONTS.bold,
-    marginBottom: SIZES.spacing4,
+    ...FONTS.extraBold,
   },
   userEmail: {
     fontSize: SIZES.md,
     color: COLORS.textSecondary,
-    marginBottom: SIZES.spacing10,
+    marginTop: 2,
   },
-  roleBadge: {
+  rolePill: {
+    marginTop: 10,
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 6,
     backgroundColor: COLORS.primarySoft,
-    paddingVertical: SIZES.spacing4,
-    paddingHorizontal: SIZES.spacing12,
-    borderRadius: SIZES.radiusFull,
-    gap: 4,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: RADII.pill,
   },
   roleText: {
     fontSize: SIZES.sm,
-    color: COLORS.primary,
-    ...FONTS.medium,
+    color: COLORS.primaryDeep,
+    ...FONTS.bold,
   },
-  menuSection: {
-    marginTop: SIZES.spacing20,
-    marginHorizontal: SIZES.spacing20,
-    backgroundColor: COLORS.backgroundCard,
-    borderRadius: SIZES.radiusLg,
-    overflow: 'hidden',
+  savedCard: {
+    backgroundColor: COLORS.backgroundSecondary,
+    borderRadius: RADII.xl,
+    padding: SIZES.spacing16,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    ...SHADOWS.small,
+    borderColor: COLORS.borderLight,
+    marginBottom: SIZES.spacing16,
   },
-  menuItem: {
+  groupTitle: {
+    fontSize: SIZES.md,
+    color: COLORS.textPrimary,
+    ...FONTS.extraBold,
+    marginBottom: SIZES.spacing12,
+  },
+  savedRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: SIZES.spacing16,
-    paddingHorizontal: SIZES.spacing16,
+    gap: 12,
+  },
+  rowDivider: {
+    height: 1,
+    backgroundColor: COLORS.borderLight,
+    marginVertical: SIZES.spacing12,
+  },
+  savedInfo: {
+    flex: 1,
+  },
+  savedLabel: {
+    fontSize: SIZES.sm,
+    color: COLORS.textPrimary,
+    ...FONTS.bold,
+  },
+  savedValue: {
+    fontSize: SIZES.sm,
+    color: COLORS.textSecondary,
+    marginTop: 2,
+  },
+  menuCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: RADII.xl,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    paddingHorizontal: SIZES.spacing12,
+    ...SHADOWS.small,
+  },
+  menuRow: {
+    minHeight: 62,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 10,
+    gap: 12,
+  },
+  menuBorder: {
     borderBottomWidth: 1,
     borderBottomColor: COLORS.borderLight,
   },
-  menuIconBox: {
+  iconChip: {
     width: 40,
     height: 40,
-    borderRadius: SIZES.radiusSm,
+    borderRadius: RADII.sm,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: SIZES.spacing12,
   },
-  menuContent: {
+  menuTextCol: {
     flex: 1,
   },
   menuLabel: {
     fontSize: SIZES.md,
     color: COLORS.textPrimary,
-    ...FONTS.medium,
+    ...FONTS.bold,
   },
   menuValue: {
-    fontSize: SIZES.xs,
+    fontSize: SIZES.sm,
     color: COLORS.textSecondary,
-    marginTop: SIZES.spacing2,
+    marginTop: 2,
   },
-  logoutButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+  logoutWrap: {
     marginTop: SIZES.spacing20,
-    marginHorizontal: SIZES.spacing20,
-    paddingVertical: SIZES.spacing16,
-    backgroundColor: COLORS.errorLight,
-    borderRadius: SIZES.radiusMd,
-    gap: 8,
-  },
-  logoutText: {
-    fontSize: SIZES.base,
-    color: COLORS.error,
-    ...FONTS.semiBold,
   },
 });
 

@@ -8,26 +8,27 @@ import {
   FlatList,
   KeyboardAvoidingView,
   Platform,
-  SafeAreaView,
   StatusBar,
   ScrollView,
   ActivityIndicator,
 } from 'react-native';
-import { 
-  ChevronLeft, 
-  Send, 
-  Clock, 
-  Check, 
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  Send,
+  Clock,
   CheckCheck,
-  User,
   Navigation
 } from 'lucide-react-native';
-import { COLORS, SIZES, SHADOWS, FONTS } from '../constants/theme';
+import { COLORS, SIZES, SHADOWS, FONTS, GRADIENTS, RADII } from '../constants/theme';
 import { useAuth } from '../store/authStore';
 import { API_BASE_URL } from '../services/api';
+import { GradientBox } from '../components/ui/GradientBox';
+import { Avatar } from '../components/ui/Avatar';
+import { AppChevronLeftIcon } from '../components/AppIcons';
 
 const ChatScreen = ({ route, navigation }: any) => {
   const { user, token } = useAuth();
+  const insets = useSafeAreaInsets();
   const { recipientName, recipientId, bookingId } = route.params;
   const [message, setMessage] = useState('');
   const [messages, setMessages] = useState<any[]>([]);
@@ -133,7 +134,7 @@ const ChatScreen = ({ route, navigation }: any) => {
             {isMe && (
               <View style={styles.statusIcon}>
                 {item.status === 'failed' ? (
-                  <Text style={{ color: COLORS.error, fontSize: 10 }}>⚠️</Text>
+                  <Text style={{ color: COLORS.error, fontSize: 11, fontWeight: '700' }}>!</Text>
                 ) : item.status === 'sending' ? (
                   <ActivityIndicator size="small" color={COLORS.white} style={{ width: 12, height: 12 }} />
                 ) : (
@@ -148,27 +149,29 @@ const ChatScreen = ({ route, navigation }: any) => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" />
-      
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <ChevronLeft size={24} color={COLORS.textPrimary} />
-        </TouchableOpacity>
-        <View style={styles.userInfo}>
-          <View style={styles.avatar}>
-            <User size={20} color={COLORS.primary} />
+    <View style={styles.container}>
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.primaryNavy} />
+
+      <GradientBox
+        colors={GRADIENTS.header}
+        style={[styles.headerGradient, { paddingTop: Math.max(insets.top + 10, 22) }]}
+      >
+        <View style={styles.headerRow}>
+          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+            <AppChevronLeftIcon size={22} color={COLORS.white} />
+          </TouchableOpacity>
+          <View style={styles.userInfo}>
+            <Avatar index={1} size={40} ring />
+            <View style={{ marginLeft: 10, flex: 1 }}>
+              <Text style={styles.userName} numberOfLines={1}>{recipientName}</Text>
+              <Text style={styles.userStatus}>Allo Rapido Chat</Text>
+            </View>
           </View>
-          <View>
-            <Text style={styles.userName}>{recipientName}</Text>
-            <Text style={styles.userStatus}>Active Session</Text>
-          </View>
+          <TouchableOpacity style={styles.actionBtn}>
+            <Navigation size={18} color={COLORS.white} />
+          </TouchableOpacity>
         </View>
-        <TouchableOpacity style={styles.actionBtn}>
-          <Navigation size={20} color={COLORS.primary} />
-        </TouchableOpacity>
-      </View>
+      </GradientBox>
 
       <KeyboardAvoidingView 
         style={styles.keyboardView}
@@ -226,7 +229,7 @@ const ChatScreen = ({ route, navigation }: any) => {
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 };
 
@@ -235,16 +238,21 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.backgroundSecondary,
   },
-  header: {
+  headerGradient: {
+    paddingHorizontal: SIZES.spacing20,
+    paddingBottom: SIZES.spacing16,
+  },
+  headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: SIZES.spacing20,
-    paddingVertical: SIZES.spacing12,
-    backgroundColor: COLORS.white,
-    ...SHADOWS.small,
   },
   backBtn: {
-    padding: 4,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   userInfo: {
     flex: 1,
@@ -252,30 +260,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginLeft: 12,
   },
-  avatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: COLORS.primaryUltraLight,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 10,
-  },
   userName: {
-    fontSize: SIZES.md,
+    fontSize: SIZES.base,
     ...FONTS.bold,
-    color: COLORS.textPrimary,
+    color: COLORS.white,
   },
   userStatus: {
-    fontSize: 10,
-    color: COLORS.success,
+    fontSize: 11,
+    color: 'rgba(255,255,255,0.8)',
     ...FONTS.medium,
   },
   actionBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: COLORS.backgroundGray,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(255,255,255,0.16)',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -303,8 +302,8 @@ const styles = StyleSheet.create({
   },
   messageBubble: {
     maxWidth: '80%',
-    padding: 12,
-    borderRadius: 16,
+    padding: 13,
+    borderRadius: RADII.lg,
   },
   myBubble: {
     backgroundColor: COLORS.primary,

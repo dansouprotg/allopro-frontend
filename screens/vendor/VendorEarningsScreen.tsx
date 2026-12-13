@@ -8,21 +8,22 @@ import {
   StatusBar,
   RefreshControl,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { 
-  TrendingUp, 
-  ArrowUpRight, 
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  TrendingUp,
   ArrowDownLeft,
   Calendar,
-  Wallet
 } from 'lucide-react-native';
-import { COLORS, SIZES, SHADOWS, FONTS } from '../../constants/theme';
+import { COLORS, SIZES, SHADOWS, FONTS, GRADIENTS, RADII } from '../../constants/theme';
 import { useAuth } from '../../store/authStore';
 import { API_BASE_URL } from '../../services/api';
 import { RowListSkeleton } from '../../components/SkeletonLoader';
+import { GradientBox } from '../../components/ui/GradientBox';
+import { EmptyState } from '../../components/ui/EmptyState';
 
 const VendorEarningsScreen = () => {
   const { token } = useAuth();
+  const insets = useSafeAreaInsets();
   const [bookings, setBookings] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -59,11 +60,13 @@ const VendorEarningsScreen = () => {
   const totalEarnings = bookings.reduce((sum, b) => sum + (b.totalAmount || 0), 0);
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="light-content" />
-      
-      {/* Wallet Balance Header */}
-      <View style={styles.balanceHeader}>
+    <View style={styles.container}>
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.primaryNavy} />
+
+      <GradientBox
+        colors={GRADIENTS.header}
+        style={[styles.balanceHeader, { paddingTop: Math.max(insets.top + 16, 28) }]}
+      >
         <Text style={styles.balanceLabel}>Total Earned Value</Text>
         <Text style={styles.balanceValue}>{totalEarnings.toLocaleString()} CFA</Text>
         <View style={styles.balanceStats}>
@@ -75,7 +78,7 @@ const VendorEarningsScreen = () => {
         <View style={styles.infoBox}>
           <Text style={styles.infoText}>Payments are made directly by clients upon job completion.</Text>
         </View>
-      </View>
+      </GradientBox>
 
       <View style={styles.content}>
         <View style={styles.sectionHeader}>
@@ -116,32 +119,29 @@ const VendorEarningsScreen = () => {
                 </View>
               );
             })}
-            <View style={{ height: 40 }} />
+            <View style={{ height: 112 }} />
           </ScrollView>
         ) : (
-          <View style={styles.emptyContainer}>
-            <Wallet size={48} color={COLORS.textMuted} style={{ marginBottom: 12 }} />
-            <Text style={styles.emptyText}>No transactions recorded yet.</Text>
-          </View>
+          <EmptyState
+            variant="bookings"
+            title="No transactions yet"
+            subtitle="Completed client jobs and payout summaries will appear here."
+          />
         )}
       </View>
-    </SafeAreaView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.backgroundSecondary,
+    backgroundColor: COLORS.background,
   },
   balanceHeader: {
-    backgroundColor: COLORS.primary,
     paddingHorizontal: SIZES.spacing20,
-    paddingTop: SIZES.spacing24,
-    paddingBottom: SIZES.spacing32,
+    paddingBottom: 46,
     alignItems: 'center',
-    borderBottomLeftRadius: 30,
-    borderBottomRightRadius: 30,
   },
   balanceLabel: {
     color: 'rgba(255,255,255,0.7)',
@@ -187,6 +187,10 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
+    marginTop: -24,
+    backgroundColor: COLORS.background,
+    borderTopLeftRadius: RADII.sheet,
+    borderTopRightRadius: RADII.sheet,
     padding: SIZES.spacing20,
   },
   sectionHeader: {

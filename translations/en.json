@@ -1,5 +1,5 @@
 {
-  "appName": "Allo Pro",
+  "appName": "Allo Rapido",
   "tagline": "Find trusted professionals near you",
 
   "welcome": {
@@ -17,7 +17,7 @@
     "welcomeBack": "Welcome Back",
     "signInSubtitle": "Sign in to find trusted professionals",
     "createAccount": "Create Account",
-    "joinCommunity": "Join the Allo Pro community",
+    "joinCommunity": "Join the Allo Rapido community",
     "email": "Email",
     "emailPlaceholder": "Enter your email",
     "password": "Password",
@@ -95,7 +95,7 @@
     "french": "Français",
     "notifications": "Notifications",
     "helpSupport": "Help & Support",
-    "about": "About Allo Pro",
+    "about": "About Allo Rapido",
     "logout": "Log Out",
     "logoutConfirm": "Are you sure you want to log out?",
     "cancel": "Cancel",
