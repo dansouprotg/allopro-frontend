@@ -1,5 +1,5 @@
 // API Configuration
-export const API_BASE_URL = 'https://allopro-backend.vercel.app';
+export const API_BASE_URL = 'https://api.allo-rapido.com';
 
 // API Endpoints
 export const API_ENDPOINTS = {

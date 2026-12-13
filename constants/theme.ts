@@ -1,49 +1,51 @@
-// Allo Pro Design System — Blue & White Theme
+// Allo Pro Design System — Soft Blue, Red & White Theme
 export const COLORS = {
-  // Primary Blue Palette
-  primary: '#2563EB',
-  primaryDark: '#1D4ED8',
-  primaryLight: '#60A5FA',
-  primarySoft: '#DBEAFE',
-  primaryUltraLight: '#EFF6FF',
+  // Primary Cobalt Blue Palette (softened)
+  primary: '#3A6DF0',
+  primaryDark: '#2E5EDB',
+  primaryLight: '#7BA0F7',
+  primarySoft: '#EDF2FE',
+  primaryUltraLight: '#F4F7FE',
 
-  // Accent
-  accent: '#F59E0B',
-  accentLight: '#FEF3C7',
+  // Brand Crimson Red Accent
+  accent: '#E54D4B',
+  accentDark: '#D43D3B',
+  accentSoft: '#FEF1F1',
+  accentLight: '#FEF1F1',
 
   // Backgrounds
   background: '#FFFFFF',
-  backgroundSecondary: '#F8FAFC',
+  backgroundSecondary: '#F6F7FA',
   backgroundCard: '#FFFFFF',
-  backgroundGray: '#F1F5F9',
+  backgroundGray: '#F1F4F9',
 
   // Text
   textPrimary: '#1E293B',
   textSecondary: '#64748B',
   textMuted: '#94A3B8',
   textWhite: '#FFFFFF',
-  textLink: '#2563EB',
+  textLink: '#3A6DF0',
 
   // Borders
-  border: '#E2E8F0',
-  borderLight: '#F1F5F9',
-  borderFocus: '#2563EB',
+  border: '#E5E9F0',
+  borderLight: '#EEF1F6',
+  borderFocus: '#3A6DF0',
 
   // Status
   success: '#10B981',
   successLight: '#D1FAE5',
-  error: '#EF4444',
-  errorLight: '#FEE2E2',
+  error: '#E54D4B',
+  errorLight: '#FEF1F1',
   warning: '#F59E0B',
   warningLight: '#FEF3C7',
-  info: '#3B82F6',
-  infoLight: '#DBEAFE',
+  info: '#3A6DF0',
+  infoLight: '#EDF2FE',
 
   // Misc
   white: '#FFFFFF',
   black: '#000000',
-  overlay: 'rgba(0, 0, 0, 0.5)',
-  shadow: 'rgba(37, 99, 235, 0.08)',
+  overlay: 'rgba(15, 23, 42, 0.45)',
+  shadow: 'rgba(15, 23, 42, 0.05)',
   tabBarInactive: '#94A3B8',
 };
 
@@ -91,7 +93,7 @@ export const SIZES = {
   spacing40: 40,
   spacing48: 48,
 
-  // Border radius
+  // Border radius (clean architectural corners)
   radiusSm: 8,
   radiusMd: 12,
   radiusLg: 16,
@@ -107,36 +109,36 @@ export const SIZES = {
 
 export const SHADOWS = {
   small: {
-    shadowColor: COLORS.primary,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
     shadowRadius: 4,
-    elevation: 2,
+    elevation: 1,
   },
   medium: {
-    shadowColor: COLORS.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.06,
     shadowRadius: 8,
-    elevation: 4,
+    elevation: 3,
   },
   large: {
-    shadowColor: COLORS.primary,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.12,
-    shadowRadius: 16,
-    elevation: 8,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 14,
+    elevation: 5,
   },
 };
 
-// Service category colors for variety
+// Soft service category tints aligned to Blue / Red / Neutral theme
 export const CATEGORY_COLORS = [
-  { bg: '#DBEAFE', icon: '#2563EB' }, // Blue
-  { bg: '#D1FAE5', icon: '#059669' }, // Green
-  { bg: '#FEF3C7', icon: '#D97706' }, // Amber
-  { bg: '#FCE7F3', icon: '#DB2777' }, // Pink
-  { bg: '#E0E7FF', icon: '#4F46E5' }, // Indigo
-  { bg: '#FEE2E2', icon: '#DC2626' }, // Red
-  { bg: '#F3E8FF', icon: '#7C3AED' }, // Purple
-  { bg: '#CCFBF1', icon: '#0D9488' }, // Teal
+  { bg: '#EDF2FE', icon: '#3A6DF0' },
+  { bg: '#FEF1F1', icon: '#E54D4B' },
+  { bg: '#EDF2FE', icon: '#2E5EDB' },
+  { bg: '#FEF1F1', icon: '#D43D3B' },
+  { bg: '#F1F4F9', icon: '#3A6DF0' },
+  { bg: '#FEF1F1', icon: '#E54D4B' },
+  { bg: '#EDF2FE', icon: '#3A6DF0' },
+  { bg: '#F1F4F9', icon: '#1E293B' },
 ];

@@ -12,23 +12,64 @@ import {
   Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Bell, Search, SlidersHorizontal, Wrench, Briefcase, Star, User } from 'lucide-react-native';
 import i18n from '../../utils/i18n';
 import { useAuth } from '../../store/authStore';
 import { COLORS, SIZES, SHADOWS, FONTS, CATEGORY_COLORS } from '../../constants/theme';
 import { API_ENDPOINTS, createApiUrl } from '../../services/api';
 import { CardListSkeleton, RowListSkeleton } from '../../components/SkeletonLoader';
+import {
+  AppBellIcon,
+  AppBriefcaseIcon,
+  AppFilterIcon,
+  AppSearchIcon,
+  AppStarIcon,
+  AppUserIcon,
+  ServiceCategoryIcon,
+} from '../../components/AppIcons';
 
-// Default service categories with icons
 const SERVICE_CATEGORIES = [
-  { id: '1', key: 'plumbing', icon: 'water-pump', emoji: '🔧' },
-  { id: '2', key: 'electrical', icon: 'lightning-bolt', emoji: '⚡' },
-  { id: '3', key: 'carpentry', icon: 'hammer-wrench', emoji: '🔨' },
-  { id: '4', key: 'painting', icon: 'format-paint', emoji: '🎨' },
-  { id: '5', key: 'cleaning', icon: 'broom', emoji: '🧹' },
-  { id: '6', key: 'hairBeauty', icon: 'content-cut', emoji: '💇' },
-  { id: '7', key: 'mechanic', icon: 'car-wrench', emoji: '🔩' },
-  { id: '8', key: 'acRepair', icon: 'air-conditioner', emoji: '❄️' },
+  { id: '1', key: 'plumbing', icon: 'water-pump' },
+  { id: '2', key: 'electrical', icon: 'lightning-bolt' },
+  { id: '3', key: 'carpentry', icon: 'hammer-wrench' },
+  { id: '4', key: 'painting', icon: 'format-paint' },
+  { id: '5', key: 'cleaning', icon: 'broom' },
+  { id: '6', key: 'hairBeauty', icon: 'content-cut' },
+  { id: '7', key: 'mechanic', icon: 'car-wrench' },
+  { id: '8', key: 'acRepair', icon: 'air-conditioner' },
+];
+
+const DB_SPECIALTIES: Record<string, string> = {
+  plumbing: 'Plumbing',
+  electrical: 'Electrical',
+  carpentry: 'Carpentry',
+  painting: 'Painting',
+  cleaning: 'Cleaning',
+  hairBeauty: 'Hair & Beauty',
+  mechanic: 'Mechanic',
+  acRepair: 'AC Repair',
+};
+
+const FEATURED_TRADES = [
+  {
+    id: 'plumbing',
+    key: 'plumbing',
+    image: require('../../assets/illustrations/trade-plumbing.png'),
+  },
+  {
+    id: 'electrical',
+    key: 'electrical',
+    image: require('../../assets/illustrations/trade-electrical.png'),
+  },
+  {
+    id: 'carpentry',
+    key: 'carpentry',
+    image: require('../../assets/illustrations/trade-carpentry.png'),
+  },
+  {
+    id: 'painting',
+    key: 'painting',
+    image: require('../../assets/illustrations/trade-painting.png'),
+  },
 ];
 
 const HomeScreen = ({ navigation }: any) => {
@@ -42,7 +83,6 @@ const HomeScreen = ({ navigation }: any) => {
     try {
       const vendorsRes = await fetch(createApiUrl(API_ENDPOINTS.VENDORS));
       const vendorsData = await vendorsRes.json();
-      
       if (vendorsData.vendors) {
         setVendors(vendorsData.vendors);
       }
@@ -64,36 +104,32 @@ const HomeScreen = ({ navigation }: any) => {
   };
 
   const greeting = user
-    ? `${i18n.t('home.hello')} 👋, ${user.firstName}`
-    : `${i18n.t('home.hello')} 👋`;
+    ? `${i18n.t('home.hello')}, ${user.firstName}`
+    : i18n.t('home.hello');
 
-  const renderCategoryItem = ({ item, index }: { item: typeof SERVICE_CATEGORIES[0]; index: number }) => {
+  const renderCategoryItem = ({
+    item,
+    index,
+  }: {
+    item: (typeof SERVICE_CATEGORIES)[0];
+    index: number;
+  }) => {
     const colorScheme = CATEGORY_COLORS[index % CATEGORY_COLORS.length];
-    
-    // Map client category to database specialty name
-    const dbSpecialties: Record<string, string> = {
-      plumbing: 'Plumbing',
-      electrical: 'Electrical',
-      carpentry: 'Carpentry',
-      painting: 'Painting',
-      cleaning: 'Cleaning',
-      hairBeauty: 'Hair & Beauty',
-      mechanic: 'Mechanic',
-      acRepair: 'AC Repair',
-    };
-    const dbSpecialtyName = dbSpecialties[item.key] || item.key;
+    const dbSpecialtyName = DB_SPECIALTIES[item.key] || item.key;
 
     return (
-      <TouchableOpacity 
-        style={styles.categoryItem} 
-        activeOpacity={0.7}
-        onPress={() => navigation.navigate('VendorList', { 
-          specialty: dbSpecialtyName,
-          categoryName: i18n.t(`services.${item.key}`)
-        })}
+      <TouchableOpacity
+        style={styles.categoryItem}
+        activeOpacity={0.75}
+        onPress={() =>
+          navigation.navigate('VendorList', {
+            specialty: dbSpecialtyName,
+            categoryName: i18n.t(`services.${item.key}`),
+          })
+        }
       >
         <View style={[styles.categoryIconContainer, { backgroundColor: colorScheme.bg }]}>
-          <Text style={styles.categoryEmoji}>{item.emoji}</Text>
+          <ServiceCategoryIcon categoryKey={item.key} size={26} color={colorScheme.icon} />
         </View>
         <Text style={styles.categoryLabel} numberOfLines={1}>
           {i18n.t(`services.${item.key}`)}
@@ -101,6 +137,15 @@ const HomeScreen = ({ navigation }: any) => {
       </TouchableOpacity>
     );
   };
+
+  const filteredVendors = searchQuery.trim()
+    ? vendors.filter((v) => {
+        const q = searchQuery.toLowerCase();
+        const name = `${v.firstName} ${v.lastName}`.toLowerCase();
+        const prof = (v.profile?.profession || '').toLowerCase();
+        return name.includes(q) || prof.includes(q);
+      })
+    : vendors;
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -126,8 +171,8 @@ const HomeScreen = ({ navigation }: any) => {
               <Text style={styles.headerSubtitle}>{i18n.t('home.whatService')}</Text>
             </TouchableOpacity>
           </View>
-          <TouchableOpacity style={styles.notifButton}>
-            <Bell size={24} color={COLORS.textPrimary} />
+          <TouchableOpacity style={styles.notifButton} activeOpacity={0.75}>
+            <AppBellIcon size={20} color={COLORS.textPrimary} />
             <View style={styles.notifBadge}>
               <Text style={styles.notifBadgeText}>2</Text>
             </View>
@@ -137,7 +182,7 @@ const HomeScreen = ({ navigation }: any) => {
         {/* Search Bar */}
         <View style={styles.searchContainer}>
           <View style={styles.searchBar}>
-            <Search size={22} color={COLORS.textMuted} />
+            <AppSearchIcon size={19} color={COLORS.textMuted} />
             <TextInput
               style={styles.searchInput}
               placeholder={i18n.t('home.searchPlaceholder')}
@@ -146,8 +191,12 @@ const HomeScreen = ({ navigation }: any) => {
               onChangeText={setSearchQuery}
             />
           </View>
-          <TouchableOpacity style={styles.filterButton} activeOpacity={0.7}>
-            <SlidersHorizontal size={22} color={COLORS.white} />
+          <TouchableOpacity
+            style={styles.filterButton}
+            activeOpacity={0.8}
+            onPress={() => navigation.navigate('Services')}
+          >
+            <AppFilterIcon size={20} color={COLORS.white} />
           </TouchableOpacity>
         </View>
 
@@ -169,29 +218,29 @@ const HomeScreen = ({ navigation }: any) => {
           />
         </View>
 
-        {/* Promo Banner */}
-        <View style={styles.promoBanner}>
+        {/* Illustrated Handyman Banner */}
+        <TouchableOpacity
+          style={styles.promoBanner}
+          activeOpacity={0.9}
+          onPress={() => navigation.navigate('Services')}
+        >
           <View style={styles.promoContent}>
-            <Text style={styles.promoTitle}>
-              {i18n.t('home.whatService')}
-            </Text>
-            <Text style={styles.promoSubtitle}>
-              {i18n.t('tagline')}
-            </Text>
-            <TouchableOpacity 
-              style={styles.promoButton} 
-              activeOpacity={0.8}
-              onPress={() => navigation.navigate('Services')}
-            >
+            <Text style={styles.promoTitle}>{i18n.t('home.whatService')}</Text>
+            <Text style={styles.promoSubtitle}>{i18n.t('tagline')}</Text>
+            <View style={styles.promoButton}>
               <Text style={styles.promoButtonText}>{i18n.t('home.getStarted')}</Text>
-            </TouchableOpacity>
+            </View>
           </View>
-          <View style={styles.promoIcon}>
-            <Wrench size={60} color="rgba(255,255,255,0.3)" />
+          <View style={styles.promoIllustrationBox}>
+            <Image
+              source={require('../../assets/illustrations/hero-handyman.png')}
+              style={styles.promoIllustration}
+              resizeMode="contain"
+            />
           </View>
-        </View>
+        </TouchableOpacity>
 
-        {/* Featured Services */}
+        {/* Featured Trades */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>{i18n.t('home.featuredServices')}</Text>
@@ -200,52 +249,37 @@ const HomeScreen = ({ navigation }: any) => {
             </TouchableOpacity>
           </View>
 
-          {isLoading ? (
-            <CardListSkeleton />
-          ) : vendors.length > 0 ? (
-            <FlatList
-              data={vendors}
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              keyExtractor={(item) => item.id}
-              contentContainerStyle={styles.featuredList}
-              renderItem={({ item }) => {
-                const profile = item.profile || {};
-                const imageUrl = profile.images && profile.images.length > 0 ? profile.images[0] : null;
-                return (
-                  <TouchableOpacity 
-                    style={styles.featuredCard} 
-                    activeOpacity={0.8}
-                    onPress={() => navigation.navigate('VendorDetail', { vendorId: item.id })}
-                  >
-                    <View style={styles.featuredImagePlaceholder}>
-                      {imageUrl ? (
-                        <Image source={{ uri: imageUrl }} style={styles.featuredImage} />
-                      ) : (
-                        <Briefcase size={40} color={COLORS.primaryLight} />
-                      )}
-                    </View>
-                    <View style={styles.featuredInfo}>
-                      <Text style={styles.featuredName} numberOfLines={1}>
-                        {item.firstName} {item.lastName}
-                      </Text>
-                      <Text style={styles.featuredCategory} numberOfLines={1}>
-                        {profile.profession || i18n.t('common.available')}
-                      </Text>
-                      <View style={styles.ratingRow}>
-                        <Star size={14} color={COLORS.accent} fill={COLORS.accent} />
-                        <Text style={styles.ratingText}>{profile.averageRating || '5.0'}</Text>
-                      </View>
-                    </View>
-                  </TouchableOpacity>
-                );
-              }}
-            />
-          ) : (
-            <View style={styles.emptyFeaturedContainer}>
-              <Text style={styles.emptyFeaturedText}>No featured artisans found</Text>
-            </View>
-          )}
+          <FlatList
+            data={FEATURED_TRADES}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={styles.featuredList}
+            renderItem={({ item }) => (
+              <TouchableOpacity
+                style={styles.featuredCard}
+                activeOpacity={0.85}
+                onPress={() =>
+                  navigation.navigate('VendorList', {
+                    specialty: DB_SPECIALTIES[item.key] || item.key,
+                    categoryName: i18n.t(`services.${item.key}`),
+                  })
+                }
+              >
+                <View style={styles.featuredImageWrap}>
+                  <Image source={item.image} style={styles.featuredImage} resizeMode="cover" />
+                </View>
+                <View style={styles.featuredInfo}>
+                  <Text style={styles.featuredName} numberOfLines={1}>
+                    {i18n.t(`services.${item.key}`)}
+                  </Text>
+                  <Text style={styles.featuredCategory} numberOfLines={1}>
+                    {i18n.t('common.available')}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            )}
+          />
         </View>
 
         {/* Top Providers */}
@@ -259,38 +293,47 @@ const HomeScreen = ({ navigation }: any) => {
 
           {isLoading ? (
             <View style={{ paddingHorizontal: SIZES.spacing20 }}>
+              <CardListSkeleton />
+              <View style={{ height: 12 }} />
               <RowListSkeleton count={3} />
             </View>
-          ) : vendors.length > 0 ? (
-            vendors.slice(0, 3).map((item, index) => {
+          ) : filteredVendors.length > 0 ? (
+            filteredVendors.slice(0, 5).map((item) => {
               const profile = item.profile || {};
-              const imageUrl = profile.images && profile.images.length > 0 ? profile.images[0] : null;
+              const imageUrl =
+                profile.images && profile.images.length > 0 ? profile.images[0] : null;
               return (
-                <TouchableOpacity 
-                  key={item.id} 
-                  style={styles.providerCard} 
-                  activeOpacity={0.7}
+                <TouchableOpacity
+                  key={item.id}
+                  style={styles.providerCard}
+                  activeOpacity={0.8}
                   onPress={() => navigation.navigate('VendorDetail', { vendorId: item.id })}
                 >
                   <View style={styles.providerAvatar}>
                     {imageUrl ? (
                       <Image source={{ uri: imageUrl }} style={styles.providerAvatarImg} />
                     ) : (
-                      <User size={28} color={COLORS.primary} />
+                      <AppBriefcaseIcon size={22} color={COLORS.primary} />
                     )}
                   </View>
                   <View style={styles.providerInfo}>
-                    <Text style={styles.providerName}>{item.firstName} {item.lastName}</Text>
-                    <Text style={styles.providerService}>{profile.profession || i18n.t('common.available')}</Text>
+                    <Text style={styles.providerName}>
+                      {item.firstName} {item.lastName}
+                    </Text>
+                    <Text style={styles.providerService}>
+                      {profile.profession || i18n.t('common.available')}
+                    </Text>
                     <View style={styles.ratingRow}>
-                      <Star size={12} color={COLORS.accent} />
-                      <Text style={styles.ratingTextSmall}>{profile.averageRating || '5.0'}</Text>
+                      <AppStarIcon size={12} color={COLORS.accent} />
+                      <Text style={styles.ratingTextSmall}>
+                        {profile.averageRating || '5.0'}
+                      </Text>
                       <Text style={styles.providerJobs}>• {profile.totalJobs || '0'} jobs</Text>
                     </View>
                   </View>
-                  <TouchableOpacity 
-                    style={styles.bookBtn} 
-                    activeOpacity={0.8}
+                  <TouchableOpacity
+                    style={styles.bookBtn}
+                    activeOpacity={0.85}
                     onPress={() => navigation.navigate('VendorDetail', { vendorId: item.id })}
                   >
                     <Text style={styles.bookBtnText}>{i18n.t('home.bookNow')}</Text>
@@ -300,6 +343,9 @@ const HomeScreen = ({ navigation }: any) => {
             })
           ) : (
             <View style={styles.emptyFeaturedContainer}>
+              <View style={styles.emptyAvatar}>
+                <AppUserIcon size={22} color={COLORS.primary} />
+              </View>
               <Text style={styles.emptyFeaturedText}>No active artisans registered yet</Text>
             </View>
           )}
@@ -329,7 +375,7 @@ const styles = StyleSheet.create({
   greeting: {
     fontSize: SIZES.xxl,
     color: COLORS.textPrimary,
-    ...FONTS.bold,
+    ...FONTS.extraBold,
   },
   headerSubtitle: {
     fontSize: SIZES.md,
@@ -337,44 +383,45 @@ const styles = StyleSheet.create({
     marginTop: SIZES.spacing2,
   },
   notifButton: {
-    width: 44,
-    height: 44,
-    borderRadius: SIZES.radiusFull,
-    backgroundColor: COLORS.backgroundGray,
+    width: 42,
+    height: 42,
+    borderRadius: SIZES.radiusMd,
+    backgroundColor: COLORS.backgroundSecondary,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     justifyContent: 'center',
     alignItems: 'center',
   },
   notifBadge: {
     position: 'absolute',
-    top: 6,
-    right: 6,
-    backgroundColor: COLORS.error,
-    borderRadius: SIZES.radiusFull,
-    width: 18,
-    height: 18,
+    top: 5,
+    right: 5,
+    backgroundColor: COLORS.accent,
+    borderRadius: 4,
+    width: 16,
+    height: 16,
     justifyContent: 'center',
     alignItems: 'center',
   },
   notifBadgeText: {
     color: COLORS.white,
-    fontSize: 10,
+    fontSize: 9,
     ...FONTS.bold,
   },
   searchContainer: {
     flexDirection: 'row',
     paddingHorizontal: SIZES.spacing20,
     paddingVertical: SIZES.spacing16,
-    gap: 12,
+    gap: 10,
     backgroundColor: COLORS.background,
-    borderBottomLeftRadius: SIZES.radiusXl,
-    borderBottomRightRadius: SIZES.radiusXl,
-    ...SHADOWS.small,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
   },
   searchBar: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.backgroundGray,
+    backgroundColor: COLORS.backgroundSecondary,
     borderRadius: SIZES.radiusMd,
     paddingHorizontal: SIZES.spacing12,
     borderWidth: 1,
@@ -388,13 +435,12 @@ const styles = StyleSheet.create({
     color: COLORS.textPrimary,
   },
   filterButton: {
-    width: 48,
-    height: 48,
+    width: 46,
+    height: 46,
     borderRadius: SIZES.radiusMd,
     backgroundColor: COLORS.primary,
     justifyContent: 'center',
     alignItems: 'center',
-    ...SHADOWS.small,
   },
   section: {
     marginTop: SIZES.spacing20,
@@ -414,48 +460,46 @@ const styles = StyleSheet.create({
   seeAllText: {
     fontSize: SIZES.md,
     color: COLORS.primary,
-    ...FONTS.medium,
+    ...FONTS.semiBold,
   },
   categoriesList: {
     paddingHorizontal: SIZES.spacing16,
-    gap: 8,
+    gap: 10,
   },
   categoryItem: {
     alignItems: 'center',
-    width: 76,
+    width: 78,
   },
   categoryIconContainer: {
-    width: 60,
-    height: 60,
+    width: 58,
+    height: 58,
     borderRadius: SIZES.radiusMd,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: SIZES.spacing6,
-    ...SHADOWS.small,
-  },
-  categoryEmoji: {
-    fontSize: 28,
   },
   categoryLabel: {
     fontSize: SIZES.xs,
-    color: COLORS.textSecondary,
-    ...FONTS.medium,
+    color: COLORS.textPrimary,
+    ...FONTS.semiBold,
     textAlign: 'center',
-    width: 70,
+    width: 74,
   },
   promoBanner: {
     marginHorizontal: SIZES.spacing20,
     marginTop: SIZES.spacing20,
     borderRadius: SIZES.radiusLg,
     backgroundColor: COLORS.primary,
-    padding: SIZES.spacing20,
+    padding: SIZES.spacing16,
     flexDirection: 'row',
     alignItems: 'center',
     overflow: 'hidden',
-    ...SHADOWS.medium,
   },
   promoContent: {
     flex: 1,
+    paddingRight: SIZES.spacing10,
   },
   promoTitle: {
     fontSize: SIZES.lg,
@@ -465,43 +509,51 @@ const styles = StyleSheet.create({
   },
   promoSubtitle: {
     fontSize: SIZES.sm,
-    color: 'rgba(255,255,255,0.8)',
+    color: 'rgba(255,255,255,0.88)',
     marginBottom: SIZES.spacing12,
+    lineHeight: 18,
   },
   promoButton: {
     backgroundColor: COLORS.accent,
     paddingVertical: SIZES.spacing8,
     paddingHorizontal: SIZES.spacing16,
-    borderRadius: SIZES.radiusFull,
+    borderRadius: SIZES.radiusSm,
     alignSelf: 'flex-start',
   },
   promoButtonText: {
     color: COLORS.white,
     fontSize: SIZES.sm,
-    ...FONTS.semiBold,
+    ...FONTS.bold,
   },
-  promoIcon: {
-    marginLeft: SIZES.spacing12,
+  promoIllustrationBox: {
+    width: 96,
+    height: 96,
+    backgroundColor: COLORS.white,
+    borderRadius: SIZES.radiusMd,
+    overflow: 'hidden',
+    padding: 4,
+  },
+  promoIllustration: {
+    width: '100%',
+    height: '100%',
   },
   featuredList: {
     paddingHorizontal: SIZES.spacing16,
     gap: 12,
   },
   featuredCard: {
-    width: 160,
-    backgroundColor: COLORS.white,
-    borderRadius: SIZES.radiusMd,
+    width: 154,
+    backgroundColor: COLORS.backgroundCard,
+    borderRadius: SIZES.radiusLg,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: COLORS.border,
     ...SHADOWS.small,
   },
-  featuredImagePlaceholder: {
+  featuredImageWrap: {
     width: '100%',
-    height: 100,
-    backgroundColor: COLORS.primaryUltraLight,
-    justifyContent: 'center',
-    alignItems: 'center',
+    height: 124,
+    backgroundColor: COLORS.backgroundGray,
   },
   featuredImage: {
     width: '100%',
@@ -513,28 +565,24 @@ const styles = StyleSheet.create({
   featuredName: {
     fontSize: SIZES.md,
     color: COLORS.textPrimary,
-    ...FONTS.semiBold,
-    marginBottom: SIZES.spacing2,
+    ...FONTS.bold,
+    marginBottom: 2,
   },
   featuredCategory: {
     fontSize: SIZES.xs,
-    color: COLORS.textSecondary,
-    marginBottom: SIZES.spacing4,
+    color: COLORS.primary,
+    ...FONTS.semiBold,
   },
   ratingRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-  },
-  ratingText: {
-    fontSize: SIZES.sm,
-    color: COLORS.textPrimary,
-    ...FONTS.medium,
+    marginTop: 2,
   },
   ratingTextSmall: {
     fontSize: SIZES.xs,
     color: COLORS.textPrimary,
-    ...FONTS.medium,
+    ...FONTS.bold,
   },
   providerCard: {
     flexDirection: 'row',
@@ -542,7 +590,7 @@ const styles = StyleSheet.create({
     marginHorizontal: SIZES.spacing20,
     marginBottom: SIZES.spacing10,
     padding: SIZES.spacing12,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.backgroundCard,
     borderRadius: SIZES.radiusMd,
     borderWidth: 1,
     borderColor: COLORS.border,
@@ -551,11 +599,11 @@ const styles = StyleSheet.create({
   providerAvatar: {
     width: 50,
     height: 50,
-    borderRadius: SIZES.radiusFull,
+    borderRadius: SIZES.radiusMd,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: SIZES.spacing12,
-    backgroundColor: COLORS.primaryUltraLight,
+    backgroundColor: COLORS.primarySoft,
     overflow: 'hidden',
   },
   providerAvatarImg: {
@@ -572,36 +620,46 @@ const styles = StyleSheet.create({
   },
   providerService: {
     fontSize: SIZES.xs,
-    color: COLORS.textSecondary,
-    marginBottom: SIZES.spacing2,
+    color: COLORS.primary,
+    ...FONTS.semiBold,
+    marginTop: 2,
   },
   providerJobs: {
     fontSize: SIZES.xs,
     color: COLORS.textMuted,
   },
   bookBtn: {
-    backgroundColor: COLORS.primarySoft,
-    paddingVertical: SIZES.spacing6,
+    backgroundColor: COLORS.accent,
+    paddingVertical: SIZES.spacing8,
     paddingHorizontal: SIZES.spacing12,
-    borderRadius: SIZES.radiusFull,
+    borderRadius: SIZES.radiusSm,
   },
   bookBtnText: {
-    color: COLORS.primary,
+    color: COLORS.white,
     fontSize: SIZES.xs,
-    ...FONTS.semiBold,
+    ...FONTS.bold,
   },
   emptyFeaturedContainer: {
-    padding: SIZES.spacing20,
+    padding: SIZES.spacing16,
     backgroundColor: COLORS.white,
     borderRadius: SIZES.radiusMd,
     marginHorizontal: SIZES.spacing20,
     borderWidth: 1,
     borderColor: COLORS.border,
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: 12,
+  },
+  emptyAvatar: {
+    width: 40,
+    height: 40,
+    borderRadius: SIZES.radiusSm,
+    backgroundColor: COLORS.primarySoft,
     justifyContent: 'center',
+    alignItems: 'center',
   },
   emptyFeaturedText: {
-    color: COLORS.textMuted,
+    color: COLORS.textSecondary,
     fontSize: SIZES.sm,
     ...FONTS.medium,
   },

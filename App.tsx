@@ -139,7 +139,7 @@ export default function App() {
       <AuthProvider>
         <AppNavigator />
       </AuthProvider>
-      <Toast config={toastConfig} position="center" />
+      <Toast config={toastConfig} position={'center' as any} />
     </SafeAreaProvider>
   );
 }
