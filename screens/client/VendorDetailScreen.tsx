@@ -1,28 +1,45 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  Image,
-  TouchableOpacity,
   ActivityIndicator,
   Dimensions,
+  Image,
   Modal,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, Star, Clock, Phone, MapPin, Briefcase, CheckCircle, MessageSquare } from 'lucide-react-native';
-import { COLORS, SIZES, SHADOWS, FONTS, RADII } from '../../constants/theme';
-import { API_BASE_URL } from '../../services/api';
-import i18n from '../../utils/i18n';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
+import { COLORS, FONTS, RADII, SHADOWS, SPACING, TYPOGRAPHY } from '../../constants/theme';
+import { API_BASE_URL } from '../../services/api';
+import {
+  AppBriefcaseIcon,
+  AppChatIcon,
+  AppCheckIcon,
+  AppChevronLeftIcon,
+  AppClockIcon,
+  AppMapPinIcon,
+  AppPhoneIcon,
+  AppShieldIcon,
+  AppStarIcon,
+} from '../../components/AppIcons';
+import { Sheet } from '../../components/ui/Sheet';
+import { Chip } from '../../components/ui/Chip';
+import { ListRow } from '../../components/ui/ListRow';
+import { Button } from '../../components/ui/Button';
+import { EmptyState } from '../../components/ui/EmptyState';
 
 const { width } = Dimensions.get('window');
 
 const VendorDetailScreen = ({ route, navigation }: any) => {
   const { vendorId } = route.params;
+  const insets = useSafeAreaInsets();
   const [vendor, setVendor] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
 
@@ -31,14 +48,18 @@ const VendorDetailScreen = ({ route, navigation }: any) => {
   }, []);
 
   const fetchVendorDetails = async () => {
+    setHasError(false);
+    setIsLoading(true);
     try {
       const response = await fetch(`${API_BASE_URL}/api/users/${vendorId}`);
+      if (!response.ok) throw new Error('Failed to load vendor');
       const data = await response.json();
       if (data.user) {
         setVendor(data.user);
       }
     } catch (error) {
       console.error('Error fetching vendor:', error);
+      setHasError(true);
       Toast.show({ type: 'error', text1: 'Error', text2: 'Failed to load vendor details' });
     } finally {
       setIsLoading(false);
@@ -51,156 +72,203 @@ const VendorDetailScreen = ({ route, navigation }: any) => {
 
   const handleProcessPayment = () => {
     setIsProcessingPayment(true);
-    // Dummy payment processing
     setTimeout(() => {
       setIsProcessingPayment(false);
       setShowPaymentModal(false);
-      Toast.show({ 
-        type: 'success', 
-        text1: 'Booking Confirmed!', 
-        text2: 'You can now chat with the vendor.' 
+      Toast.show({
+        type: 'success',
+        text1: 'Booking Confirmed!',
+        text2: 'You can now chat with the vendor.',
       });
-      // In a real app, this would create a booking in the DB
-      // navigation.navigate('Chat', { vendorId: vendor.id });
     }, 2000);
   };
 
   if (isLoading) {
     return (
       <View style={styles.loadingContainer}>
+        <StatusBar barStyle="dark-content" backgroundColor="transparent" translucent />
         <ActivityIndicator size="large" color={COLORS.primary} />
       </View>
     );
   }
 
-  if (!vendor) return null;
+  if (hasError || !vendor) {
+    return (
+      <View style={[styles.loadingContainer, { paddingHorizontal: SPACING.screenPadding }]}>
+        <StatusBar barStyle="dark-content" backgroundColor="transparent" translucent />
+        <EmptyState
+          variant={hasError ? 'error' : 'providers'}
+          title={hasError ? 'Unable to load provider' : 'Provider not found'}
+          subtitle="Check your connection or return to browse other verified pros."
+          ctaLabel={hasError ? 'Retry' : 'Go Back'}
+          onCtaPress={hasError ? fetchVendorDetails : () => navigation.goBack()}
+        />
+      </View>
+    );
+  }
 
   const profile = vendor.profile || {};
 
   return (
     <View style={styles.container}>
-      <ScrollView showsVerticalScrollIndicator={false}>
-        {/* Header / Images */}
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 112 + Math.max(insets.bottom, 12) }}
+      >
+        {/* Photo / Illustrated Header */}
         <View style={styles.imageHeader}>
           <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
             {profile.images && profile.images.length > 0 ? (
               profile.images.map((img: string, index: number) => (
-                <Image key={index} source={{ uri: img }} style={styles.headerImage} />
+                <Image key={index} source={{ uri: img }} style={styles.headerImage} resizeMode="cover" />
               ))
             ) : (
               <Image
-                source={require('../../assets/illustrations/why-handyman.png')}
+                source={require('../../assets/illustrations/why-handyman.jpg')}
                 style={styles.headerImage}
                 resizeMode="cover"
               />
             )}
           </ScrollView>
-          <TouchableOpacity 
-            style={styles.backButton} 
+
+          <TouchableOpacity
+            style={[styles.backButton, { top: Math.max(insets.top, 24) + 10 }]}
             onPress={() => navigation.goBack()}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
           >
-            <ChevronLeft size={24} color={COLORS.white} />
+            <AppChevronLeftIcon size={22} color={COLORS.white} />
           </TouchableOpacity>
         </View>
 
-        <View style={styles.content}>
-          {/* Main Info */}
-          <View style={styles.mainInfo}>
-            <Text style={styles.name}>{vendor.firstName} {vendor.lastName}</Text>
-            <Text style={styles.profession}>{profile.profession || 'Service Provider'}</Text>
-            
-            <View style={styles.statsRow}>
-              <View style={styles.stat}>
-                <Star size={16} color={COLORS.accent} fill={COLORS.accent} />
-                <Text style={styles.statText}>{profile.averageRating || '5.0'}</Text>
+        <Sheet>
+          <View style={styles.titleRow}>
+            <View style={{ flex: 1 }}>
+              <View style={styles.nameLine}>
+                <Text style={styles.name}>
+                  {vendor.firstName} {vendor.lastName}
+                </Text>
+                {profile.ninVerified ? <AppShieldIcon size={18} color={COLORS.primary} /> : null}
               </View>
-              <View style={styles.divider} />
-              <View style={styles.stat}>
-                <Briefcase size={16} color={COLORS.primary} />
-                <Text style={styles.statText}>{profile.yearsOfExperience || '0'}+ Years</Text>
-              </View>
-              <View style={styles.divider} />
-              <View style={styles.stat}>
-                <CheckCircle size={16} color={COLORS.success} />
-                <Text style={styles.statText}>{profile.totalJobs || '0'} Jobs</Text>
-              </View>
+              <Text style={styles.profession}>
+                {profile.profession || 'Allo Rapido Verified Pro'}
+              </Text>
             </View>
           </View>
 
-          {/* Specialties */}
-          {profile.specialties && profile.specialties.length > 0 && (
+          <View style={styles.statsCard}>
+            <View style={styles.statCol}>
+              <View style={styles.statTop}>
+                <AppStarIcon size={16} color={COLORS.accent} />
+                <Text style={styles.statValue}>{profile.averageRating || '5.0'}</Text>
+              </View>
+              <Text style={styles.statLabel}>Rating</Text>
+            </View>
+            <View style={styles.divider} />
+            <View style={styles.statCol}>
+              <View style={styles.statTop}>
+                <AppBriefcaseIcon size={16} color={COLORS.primary} />
+                <Text style={styles.statValue}>{profile.yearsOfExperience || '0'}+ yrs</Text>
+              </View>
+              <Text style={styles.statLabel}>Experience</Text>
+            </View>
+            <View style={styles.divider} />
+            <View style={styles.statCol}>
+              <View style={styles.statTop}>
+                <AppCheckIcon size={16} color={COLORS.success} />
+                <Text style={styles.statValue}>{profile.totalJobs || '0'}</Text>
+              </View>
+              <Text style={styles.statLabel}>Jobs Done</Text>
+            </View>
+          </View>
+
+          {profile.specialties && profile.specialties.length > 0 ? (
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Specialties</Text>
               <View style={styles.chipContainer}>
                 {profile.specialties.map((s: string, i: number) => (
-                  <View key={i} style={styles.chip}>
-                    <Text style={styles.chipText}>{s}</Text>
-                  </View>
+                  <Chip key={i} label={s} />
                 ))}
               </View>
             </View>
-          )}
+          ) : null}
 
-          {/* About */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>About</Text>
             <Text style={styles.aboutText}>
-              {profile.description || 'No description provided.'}
+              {profile.description || 'Verified local professional available via Allo Rapido.'}
             </Text>
           </View>
 
-          {/* Other Details */}
-          <View style={styles.detailsList}>
-            <View style={styles.detailItem}>
-              <Clock size={20} color={COLORS.textMuted} />
-              <View style={styles.detailTextContent}>
-                <Text style={styles.detailLabel}>Working Hours</Text>
-                <Text style={styles.detailValue}>{profile.workHours || 'Available'}</Text>
-              </View>
-            </View>
-            <View style={styles.detailItem}>
-              <Phone size={20} color={COLORS.textMuted} />
-              <View style={styles.detailTextContent}>
-                <Text style={styles.detailLabel}>Business Contact</Text>
-                <Text style={styles.detailValue}>{profile.businessPhone || vendor.phone || 'N/A'}</Text>
-              </View>
-            </View>
-            <View style={styles.detailItem}>
-              <MapPin size={20} color={COLORS.textMuted} />
-              <View style={styles.detailTextContent}>
-                <Text style={styles.detailLabel}>Location</Text>
-                <Text style={styles.detailValue}>{profile.location || 'Local area'}</Text>
-              </View>
-            </View>
+          <View style={styles.detailsCard}>
+            <ListRow
+              icon={<AppClockIcon size={18} color={COLORS.primary} />}
+              iconBg={COLORS.primarySoft}
+              title="Working Hours"
+              subtitle={profile.workHours || 'Available daily'}
+              showChevron={false}
+              showDivider
+            />
+            <ListRow
+              icon={<AppPhoneIcon size={18} color={COLORS.accent} />}
+              iconBg={COLORS.accentSoft}
+              title="Business Contact"
+              subtitle={profile.businessPhone || vendor.phone || 'Available in chat'}
+              showChevron={false}
+              showDivider
+            />
+            <ListRow
+              icon={<AppMapPinIcon size={18} color={COLORS.primaryDeep} />}
+              iconBg={COLORS.primaryUltraLight}
+              title="Location"
+              subtitle={profile.location || 'Local coverage area'}
+              showChevron={false}
+            />
           </View>
-        </View>
-
-        <View style={{ height: 100 }} />
+        </Sheet>
       </ScrollView>
 
-      {/* Footer / CTA */}
-      <View style={styles.footer}>
-        <TouchableOpacity 
+      {/* Fixed Bottom CTA Bar */}
+      <View
+        style={[
+          styles.footer,
+          { paddingBottom: Math.max(insets.bottom, 16) },
+        ]}
+      >
+        <TouchableOpacity
           style={styles.chatButton}
-          onPress={() => navigation.navigate('Chat', {
-            recipientName: `${vendor.firstName} ${vendor.lastName}`,
-            recipientId: vendor.id,
-          })}
+          onPress={() =>
+            navigation.navigate('Chat', {
+              recipientName: `${vendor.firstName} ${vendor.lastName}`,
+              recipientId: vendor.id,
+            })
+          }
+          accessibilityRole="button"
+          accessibilityLabel="Chat with professional"
         >
-          <MessageSquare size={24} color={COLORS.primary} />
+          <AppChatIcon size={22} color={COLORS.primaryDeep} />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.bookButton} onPress={handleBookNow}>
-          <Text style={styles.bookButtonText}>Book Vendor</Text>
-        </TouchableOpacity>
+        <View style={{ flex: 1 }}>
+          <Button title="Book Vendor" variant="primary" onPress={handleBookNow} />
+        </View>
       </View>
 
-      {/* Dummy Payment Modal */}
+      {/* Matching Fee Modal */}
       <Modal visible={showPaymentModal} transparent animationType="slide">
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
+          <View
+            style={[
+              styles.modalContent,
+              { paddingBottom: Math.max(insets.bottom, 20) + 8 },
+            ]}
+          >
             <Text style={styles.modalTitle}>Payment Required</Text>
-            <Text style={styles.modalSubtitle}>Please pay the matching fee to confirm your booking and start chatting with {vendor.firstName}.</Text>
-            
+            <Text style={styles.modalSubtitle}>
+              Pay the matching fee to confirm your booking and unlock direct chat with {vendor.firstName}.
+            </Text>
+
             <View style={styles.paymentSummary}>
               <View style={styles.paymentRow}>
                 <Text style={styles.paymentLabel}>Service Matching Fee</Text>
@@ -216,20 +284,15 @@ const VendorDetailScreen = ({ route, navigation }: any) => {
               </View>
             </View>
 
-            <TouchableOpacity 
-              style={styles.payButton} 
+            <Button
+              title="Pay Now"
+              variant="primary"
+              loading={isProcessingPayment}
               onPress={handleProcessPayment}
-              disabled={isProcessingPayment}
-            >
-              {isProcessingPayment ? (
-                <ActivityIndicator color={COLORS.white} />
-              ) : (
-                <Text style={styles.payButtonText}>Pay Now</Text>
-              )}
-            </TouchableOpacity>
+            />
 
-            <TouchableOpacity 
-              style={styles.cancelButton} 
+            <TouchableOpacity
+              style={styles.cancelButton}
               onPress={() => setShowPaymentModal(false)}
             >
               <Text style={styles.cancelButtonText}>Cancel</Text>
@@ -244,174 +307,133 @@ const VendorDetailScreen = ({ route, navigation }: any) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.background,
   },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    backgroundColor: COLORS.background,
   },
   imageHeader: {
-    width: width,
+    width,
     height: 300,
-    backgroundColor: COLORS.backgroundGray,
+    backgroundColor: COLORS.primaryNavy,
   },
   headerImage: {
-    width: width,
+    width,
     height: 300,
-  },
-  imagePlaceholder: {
-    justifyContent: 'center',
-    alignItems: 'center',
   },
   backButton: {
     position: 'absolute',
-    top: 50,
-    left: 20,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(0,0,0,0.3)',
+    left: SPACING.screenPadding,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  content: {
-    padding: SIZES.spacing20,
-    borderTopLeftRadius: RADII.sheet,
-    borderTopRightRadius: RADII.sheet,
-    backgroundColor: COLORS.white,
-    marginTop: -28,
+  titleRow: {
+    marginBottom: SPACING.lg,
   },
-  mainInfo: {
-    marginBottom: SIZES.spacing24,
+  nameLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   name: {
-    fontSize: SIZES.xxl,
-    ...FONTS.bold,
+    ...TYPOGRAPHY.h1,
     color: COLORS.textPrimary,
   },
   profession: {
-    fontSize: SIZES.lg,
+    ...TYPOGRAPHY.body,
     color: COLORS.primary,
-    ...FONTS.medium,
+    ...FONTS.bold,
     marginTop: 4,
   },
-  statsRow: {
+  statsCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: SIZES.spacing16,
+    backgroundColor: COLORS.backgroundSecondary,
+    borderRadius: RADII.card,
+    paddingVertical: SPACING.lg,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    marginBottom: SPACING.xl,
   },
-  stat: {
+  statCol: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  statTop: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 5,
   },
-  statText: {
-    fontSize: SIZES.md,
-    ...FONTS.semiBold,
+  statValue: {
+    ...TYPOGRAPHY.title,
     color: COLORS.textPrimary,
+  },
+  statLabel: {
+    ...TYPOGRAPHY.caption,
+    color: COLORS.textSecondary,
+    marginTop: 4,
   },
   divider: {
     width: 1,
-    height: 15,
+    height: 30,
     backgroundColor: COLORS.border,
-    marginHorizontal: 15,
   },
   section: {
-    marginBottom: SIZES.spacing24,
+    marginBottom: SPACING.xl,
   },
   sectionTitle: {
-    fontSize: SIZES.lg,
-    ...FONTS.bold,
+    ...TYPOGRAPHY.h2,
+    fontSize: 18,
     color: COLORS.textPrimary,
-    marginBottom: SIZES.spacing12,
+    marginBottom: SPACING.md,
   },
   chipContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
   },
-  chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: SIZES.radiusFull,
-    backgroundColor: COLORS.primaryUltraLight,
-    borderWidth: 1,
-    borderColor: COLORS.primarySoft,
-  },
-  chipText: {
-    fontSize: SIZES.sm,
-    color: COLORS.primary,
-    ...FONTS.medium,
-  },
   aboutText: {
-    fontSize: SIZES.md,
+    ...TYPOGRAPHY.body,
     color: COLORS.textSecondary,
-    lineHeight: 22,
   },
-  detailsList: {
-    backgroundColor: COLORS.backgroundSecondary,
-    padding: SIZES.spacing16,
-    borderRadius: SIZES.radiusLg,
-  },
-  detailItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: SIZES.spacing16,
-    gap: 12,
-  },
-  detailTextContent: {
-    flex: 1,
-  },
-  detailLabel: {
-    fontSize: SIZES.xs,
-    color: COLORS.textMuted,
-    ...FONTS.medium,
-  },
-  detailValue: {
-    fontSize: SIZES.sm,
-    color: COLORS.textPrimary,
-    ...FONTS.semiBold,
-    marginTop: 2,
+  detailsCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: RADII.card,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.xs,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    ...SHADOWS.soft,
   },
   footer: {
     position: 'absolute',
-    bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: COLORS.white,
-    paddingHorizontal: SIZES.spacing20,
-    paddingTop: SIZES.spacing16,
-    paddingBottom: 40,
+    bottom: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
     gap: 12,
+    backgroundColor: COLORS.white,
+    paddingHorizontal: SPACING.screenPadding,
+    paddingTop: SPACING.md,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.borderLight,
+    ...SHADOWS.float,
   },
   chatButton: {
-    width: 56,
-    height: 56,
-    borderRadius: SIZES.radiusMd,
-    backgroundColor: COLORS.primaryUltraLight,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: COLORS.primarySoft,
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.primarySoft,
-  },
-  bookButton: {
-    flex: 1,
-    height: 56,
-    backgroundColor: COLORS.primary,
-    borderRadius: SIZES.radiusMd,
-    justifyContent: 'center',
-    alignItems: 'center',
-    ...SHADOWS.medium,
-  },
-  bookButtonText: {
-    color: COLORS.white,
-    fontSize: SIZES.base,
-    ...FONTS.bold,
   },
   modalOverlay: {
     flex: 1,
@@ -420,28 +442,28 @@ const styles = StyleSheet.create({
   },
   modalContent: {
     backgroundColor: COLORS.white,
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
-    padding: SIZES.spacing24,
+    borderTopLeftRadius: RADII.sheet,
+    borderTopRightRadius: RADII.sheet,
+    padding: SPACING.xxl,
   },
   modalTitle: {
-    fontSize: SIZES.xxl,
-    ...FONTS.bold,
+    ...TYPOGRAPHY.h1,
+    fontSize: 22,
     color: COLORS.textPrimary,
     textAlign: 'center',
   },
   modalSubtitle: {
-    fontSize: SIZES.md,
+    ...TYPOGRAPHY.body,
     color: COLORS.textSecondary,
     textAlign: 'center',
-    marginTop: SIZES.spacing10,
-    marginBottom: SIZES.spacing24,
+    marginTop: SPACING.sm,
+    marginBottom: SPACING.xl,
   },
   paymentSummary: {
     backgroundColor: COLORS.backgroundSecondary,
-    padding: SIZES.spacing20,
-    borderRadius: SIZES.radiusLg,
-    marginBottom: SIZES.spacing24,
+    padding: SPACING.lg,
+    borderRadius: RADII.card,
+    marginBottom: SPACING.xl,
   },
   paymentRow: {
     flexDirection: 'row',
@@ -450,7 +472,7 @@ const styles = StyleSheet.create({
   },
   paymentLabel: {
     color: COLORS.textSecondary,
-    fontSize: SIZES.md,
+    fontSize: 14,
   },
   paymentValue: {
     color: COLORS.textPrimary,
@@ -460,40 +482,27 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: COLORS.border,
     paddingTop: 10,
-    marginTop: 5,
+    marginTop: 4,
+    marginBottom: 0,
   },
   totalLabel: {
-    fontSize: SIZES.lg,
-    ...FONTS.bold,
+    ...TYPOGRAPHY.title,
     color: COLORS.textPrimary,
   },
   totalValue: {
-    fontSize: SIZES.lg,
-    ...FONTS.bold,
-    color: COLORS.primary,
-  },
-  payButton: {
-    height: 56,
-    backgroundColor: COLORS.success,
-    borderRadius: SIZES.radiusMd,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  payButtonText: {
-    color: COLORS.white,
-    fontSize: SIZES.base,
-    ...FONTS.bold,
+    ...TYPOGRAPHY.title,
+    color: COLORS.primaryDeep,
   },
   cancelButton: {
-    height: 56,
+    minHeight: 48,
     justifyContent: 'center',
     alignItems: 'center',
+    marginTop: SPACING.sm,
   },
   cancelButtonText: {
-    color: COLORS.textMuted,
-    fontSize: SIZES.base,
-    ...FONTS.semiBold,
+    color: COLORS.textSecondary,
+    fontSize: 15,
+    ...FONTS.bold,
   },
 });
 

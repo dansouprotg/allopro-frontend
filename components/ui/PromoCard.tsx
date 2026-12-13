@@ -1,8 +1,10 @@
 import React from 'react';
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { COLORS, FONTS, GRADIENTS, RADII, SHADOWS, SIZES } from '../../constants/theme';
+import { Animated, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { COLORS, FONTS, GRADIENTS, RADII, SHADOWS, SPACING, TYPOGRAPHY } from '../../constants/theme';
+import { usePressScale } from '../../hooks/useMotion';
 import { AppArrowRightIcon } from '../AppIcons';
 import { GradientBox } from './GradientBox';
+import { PromoMascotIllustration } from '../illustrations/MascotIllustrations';
 
 interface PromoCardProps {
   title: string;
@@ -11,83 +13,94 @@ interface PromoCardProps {
   onPress: () => void;
 }
 
+/**
+ * Full-bleed gradient promo banner with transparent-background SVG specialist bleeding out seamlessly.
+ */
 export const PromoCard = ({ title, subtitle, ctaLabel, onPress }: PromoCardProps) => {
+  const { scale, onPressIn, onPressOut } = usePressScale(0.98);
+
   return (
-    <TouchableOpacity style={styles.wrap} onPress={onPress} activeOpacity={0.9}>
-      <GradientBox colors={GRADIENTS.promo} style={styles.card}>
-        <View style={styles.content}>
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.subtitle} numberOfLines={2}>
-            {subtitle}
-          </Text>
-          <View style={styles.ctaPill}>
-            <Text style={styles.ctaText}>{ctaLabel}</Text>
-            <AppArrowRightIcon size={14} color={COLORS.white} />
+    <Animated.View style={[styles.wrap, { transform: [{ scale }] }]}>
+      <TouchableOpacity
+        onPress={onPress}
+        onPressIn={onPressIn}
+        onPressOut={onPressOut}
+        activeOpacity={0.92}
+        accessibilityRole="button"
+      >
+        <GradientBox colors={GRADIENTS.promo} decorCircles style={styles.card}>
+          <View style={styles.content}>
+            <Text style={styles.title}>{title}</Text>
+            <Text style={styles.subtitle} numberOfLines={2}>
+              {subtitle}
+            </Text>
+            <View style={styles.ctaPill}>
+              <Text style={styles.ctaText}>{ctaLabel}</Text>
+              <AppArrowRightIcon size={14} color={COLORS.white} />
+            </View>
           </View>
-        </View>
-        <Image
-          source={require('../../assets/illustrations/hero-handyman.png')}
-          style={styles.mascot}
-          resizeMode="cover"
-        />
-      </GradientBox>
-    </TouchableOpacity>
+
+          <View style={styles.mascotWrap} pointerEvents="none">
+            <PromoMascotIllustration width={144} height={164} />
+          </View>
+        </GradientBox>
+      </TouchableOpacity>
+    </Animated.View>
   );
 };
 
 const styles = StyleSheet.create({
   wrap: {
-    marginTop: SIZES.spacing20,
-    borderRadius: RADII.xl,
-    ...SHADOWS.medium,
+    borderRadius: RADII.card,
+    ...SHADOWS.soft,
   },
   card: {
-    borderRadius: RADII.xl,
-    padding: SIZES.spacing20,
-    minHeight: 152,
+    borderRadius: RADII.card,
+    paddingVertical: SPACING.xl,
+    paddingLeft: SPACING.xl,
+    paddingRight: SPACING.md,
+    minHeight: 162,
     flexDirection: 'row',
     alignItems: 'center',
     overflow: 'hidden',
   },
   content: {
     flex: 1,
-    paddingRight: 110,
+    paddingRight: 112,
     zIndex: 2,
   },
   title: {
-    fontSize: SIZES.xl,
+    ...TYPOGRAPHY.h2,
     color: COLORS.white,
-    ...FONTS.extraBold,
-    lineHeight: 24,
   },
   subtitle: {
-    fontSize: SIZES.sm,
+    ...TYPOGRAPHY.caption,
+    fontSize: 13,
     color: 'rgba(255,255,255,0.88)',
     marginTop: 6,
-    lineHeight: 17,
+    lineHeight: 18,
   },
   ctaPill: {
-    marginTop: SIZES.spacing12,
+    marginTop: SPACING.lg,
     alignSelf: 'flex-start',
+    minHeight: 40,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     backgroundColor: COLORS.accent,
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: RADII.pill,
   },
   ctaText: {
     color: COLORS.white,
-    fontSize: SIZES.sm,
+    fontSize: 13,
     ...FONTS.bold,
   },
-  mascot: {
+  mascotWrap: {
     position: 'absolute',
-    right: -12,
+    right: -6,
     bottom: -10,
-    width: 136,
-    height: 156,
-    borderTopLeftRadius: RADII.lg,
+    zIndex: 1,
   },
 });

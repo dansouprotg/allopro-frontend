@@ -1,30 +1,33 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  TextInput,
-  TouchableOpacity,
+  ActivityIndicator,
   FlatList,
   KeyboardAvoidingView,
   Platform,
-  StatusBar,
   ScrollView,
-  ActivityIndicator,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CheckCheck, Clock, Navigation, Send } from 'lucide-react-native';
 import {
-  Send,
-  Clock,
-  CheckCheck,
-  Navigation
-} from 'lucide-react-native';
-import { COLORS, SIZES, SHADOWS, FONTS, GRADIENTS, RADII } from '../constants/theme';
+  COLORS,
+  FONTS,
+  RADII,
+  SHADOWS,
+  SPACING,
+  TYPOGRAPHY,
+} from '../constants/theme';
 import { useAuth } from '../store/authStore';
 import { API_BASE_URL } from '../services/api';
-import { GradientBox } from '../components/ui/GradientBox';
+import { ScreenHeader } from '../components/ui/ScreenHeader';
+import { Sheet } from '../components/ui/Sheet';
 import { Avatar } from '../components/ui/Avatar';
-import { AppChevronLeftIcon } from '../components/AppIcons';
+import { EmptyState } from '../components/ui/EmptyState';
 
 const ChatScreen = ({ route, navigation }: any) => {
   const { user, token } = useAuth();
@@ -39,17 +42,17 @@ const ChatScreen = ({ route, navigation }: any) => {
     { label: '5 mins away', value: "I'm about 5 minutes away from your location." },
     { label: '10 mins away', value: "I'm about 10 minutes away." },
     { label: 'I have arrived', value: "I have arrived at your location. I'm outside." },
-    { label: 'Running late', value: "Sorry, I'm running about 15 minutes late due to traffic." },
+    {
+      label: 'Running late',
+      value: "Sorry, I'm running about 15 minutes late due to traffic.",
+    },
   ];
 
   useEffect(() => {
     fetchMessages();
-
-    // Start 3-second polling to fetch new messages automatically
     const interval = setInterval(() => {
-      fetchMessages(true); // silent fetch in background
+      fetchMessages(true);
     }, 3000);
-
     return () => clearInterval(interval);
   }, [recipientId]);
 
@@ -58,7 +61,7 @@ const ChatScreen = ({ route, navigation }: any) => {
     try {
       const response = await fetch(`${API_BASE_URL}/api/messages/${recipientId}`, {
         headers: {
-          'Authorization': `Bearer ${token}`,
+          Authorization: `Bearer ${token}`,
         },
       });
       const data = await response.json();
@@ -74,8 +77,7 @@ const ChatScreen = ({ route, navigation }: any) => {
 
   const sendMessage = async (text: string) => {
     if (!text.trim()) return;
-    
-    // Optimistic UI update
+
     const tempId = Date.now().toString();
     const optimisticMessage = {
       id: tempId,
@@ -86,7 +88,7 @@ const ChatScreen = ({ route, navigation }: any) => {
       status: 'sending',
     };
 
-    setMessages(prev => [...prev, optimisticMessage]);
+    setMessages((prev) => [...prev, optimisticMessage]);
     setMessage('');
 
     try {
@@ -94,7 +96,7 @@ const ChatScreen = ({ route, navigation }: any) => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           receiverId: recipientId,
@@ -105,43 +107,61 @@ const ChatScreen = ({ route, navigation }: any) => {
 
       const data = await response.json();
       if (response.ok && data.message) {
-        // Replace optimistic message with actual saved message from database
-        setMessages(prev => prev.map(msg => msg.id === tempId ? data.message : msg));
+        setMessages((prev) =>
+          prev.map((msg) => (msg.id === tempId ? data.message : msg))
+        );
       } else {
         throw new Error('Failed to send message');
       }
     } catch (error) {
       console.error('Error sending message:', error);
-      // Mark optimistic message as failed
-      setMessages(prev => prev.map(msg => msg.id === tempId ? { ...msg, status: 'failed' } : msg));
+      setMessages((prev) =>
+        prev.map((msg) => (msg.id === tempId ? { ...msg, status: 'failed' } : msg))
+      );
     }
   };
 
   const renderMessage = ({ item }: any) => {
     const isMe = item.senderId === user?.id;
-    const timeString = new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const timeString = new Date(item.createdAt).toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
 
     return (
-      <View style={[styles.messageWrapper, isMe ? styles.myMessageWrapper : styles.otherMessageWrapper]}>
+      <View
+        style={[
+          styles.messageWrapper,
+          isMe ? styles.myMessageWrapper : styles.otherMessageWrapper,
+        ]}
+      >
         <View style={[styles.messageBubble, isMe ? styles.myBubble : styles.otherBubble]}>
-          <Text style={[styles.messageText, isMe ? styles.myMessageText : styles.otherMessageText]}>
+          <Text
+            style={[styles.messageText, isMe ? styles.myMessageText : styles.otherMessageText]}
+          >
             {item.text}
           </Text>
           <View style={styles.messageFooter}>
             <Text style={[styles.messageTime, isMe ? styles.myTime : styles.otherTime]}>
               {timeString}
             </Text>
-            {isMe && (
+            {isMe ? (
               <View style={styles.statusIcon}>
                 {item.status === 'failed' ? (
-                  <Text style={{ color: COLORS.error, fontSize: 11, fontWeight: '700' }}>!</Text>
+                  <Text style={{ color: COLORS.accentSoft, fontSize: 11, fontWeight: '700' }}>
+                    !
+                  </Text>
                 ) : item.status === 'sending' ? (
-                  <ActivityIndicator size="small" color={COLORS.white} style={{ width: 12, height: 12 }} />
+                  <ActivityIndicator
+                    size="small"
+                    color={COLORS.white}
+                    style={{ width: 12, height: 12 }}
+                  />
                 ) : (
                   <CheckCheck size={12} color={COLORS.white} />
                 )}
               </View>
-            )}
+            ) : null}
           </View>
         </View>
       </View>
@@ -150,85 +170,104 @@ const ChatScreen = ({ route, navigation }: any) => {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primaryNavy} />
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
 
-      <GradientBox
-        colors={GRADIENTS.header}
-        style={[styles.headerGradient, { paddingTop: Math.max(insets.top + 10, 22) }]}
-      >
-        <View style={styles.headerRow}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-            <AppChevronLeftIcon size={22} color={COLORS.white} />
-          </TouchableOpacity>
-          <View style={styles.userInfo}>
+      <ScreenHeader
+        onBack={() => navigation.goBack()}
+        leftSlot={
+          <View style={styles.userRow}>
             <Avatar index={1} size={40} ring />
-            <View style={{ marginLeft: 10, flex: 1 }}>
-              <Text style={styles.userName} numberOfLines={1}>{recipientName}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.userName} numberOfLines={1}>
+                {recipientName}
+              </Text>
               <Text style={styles.userStatus}>Allo Rapido Chat</Text>
             </View>
           </View>
-          <TouchableOpacity style={styles.actionBtn}>
+        }
+        rightSlot={
+          <TouchableOpacity style={styles.actionBtn} accessibilityLabel="Location info">
             <Navigation size={18} color={COLORS.white} />
           </TouchableOpacity>
-        </View>
-      </GradientBox>
+        }
+      />
 
-      <KeyboardAvoidingView 
-        style={styles.keyboardView}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        {isLoading ? (
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color={COLORS.primary} />
-          </View>
-        ) : (
-          <FlatList
-            ref={flatListRef}
-            data={messages}
-            renderItem={renderMessage}
-            keyExtractor={(item) => item.id}
-            contentContainerStyle={styles.messageList}
-            onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
-            onLayout={() => flatListRef.current?.scrollToEnd({ animated: true })}
-          />
-        )}
+      <Sheet noPadding style={styles.sheet}>
+        <KeyboardAvoidingView
+          style={styles.keyboardView}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          keyboardVerticalOffset={Platform.OS === 'ios' ? 24 : 0}
+        >
+          {isLoading ? (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="large" color={COLORS.primary} />
+            </View>
+          ) : messages.length > 0 ? (
+            <FlatList
+              ref={flatListRef}
+              data={messages}
+              renderItem={renderMessage}
+              keyExtractor={(item) => item.id}
+              contentContainerStyle={styles.messageList}
+              onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
+              onLayout={() => flatListRef.current?.scrollToEnd({ animated: true })}
+            />
+          ) : (
+            <View style={styles.emptyWrap}>
+              <EmptyState
+                variant="messages"
+                title="Start the conversation"
+                subtitle={`Send a message to ${recipientName} to confirm arrival details.`}
+              />
+            </View>
+          )}
 
-        {/* Quick Actions (For Vendors Only) */}
-        {user?.role === 'VENDOR' && (
-          <View style={styles.quickActionsContainer}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickActionsScroll}>
-              {quickActions.map((action, index) => (
-                <TouchableOpacity 
-                  key={index} 
-                  style={styles.quickActionBtn}
-                  onPress={() => sendMessage(action.value)}
-                >
-                  <Clock size={14} color={COLORS.primary} />
-                  <Text style={styles.quickActionText}>{action.label}</Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          </View>
-        )}
+          {user?.role === 'VENDOR' ? (
+            <View style={styles.quickActionsContainer}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.quickActionsScroll}
+              >
+                {quickActions.map((action, index) => (
+                  <TouchableOpacity
+                    key={index}
+                    style={styles.quickActionBtn}
+                    onPress={() => sendMessage(action.value)}
+                  >
+                    <Clock size={14} color={COLORS.primary} />
+                    <Text style={styles.quickActionText}>{action.label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+          ) : null}
 
-        {/* Input Area */}
-        <View style={styles.inputArea}>
-          <TextInput
-            style={styles.input}
-            placeholder="Type a message..."
-            value={message}
-            onChangeText={setMessage}
-            multiline
-          />
-          <TouchableOpacity 
-            style={[styles.sendBtn, !message.trim() && styles.sendBtnDisabled]}
-            onPress={() => sendMessage(message)}
-            disabled={!message.trim()}
+          <View
+            style={[
+              styles.inputArea,
+              { paddingBottom: Math.max(insets.bottom, 12) },
+            ]}
           >
-            <Send size={20} color={COLORS.white} />
-          </TouchableOpacity>
-        </View>
-      </KeyboardAvoidingView>
+            <TextInput
+              style={styles.input}
+              placeholder="Type a message..."
+              placeholderTextColor={COLORS.textMuted}
+              value={message}
+              onChangeText={setMessage}
+              multiline
+            />
+            <TouchableOpacity
+              style={[styles.sendBtn, !message.trim() && styles.sendBtnDisabled]}
+              onPress={() => sendMessage(message)}
+              disabled={!message.trim()}
+              accessibilityLabel="Send message"
+            >
+              <Send size={19} color={COLORS.white} />
+            </TouchableOpacity>
+          </View>
+        </KeyboardAvoidingView>
+      </Sheet>
     </View>
   );
 };
@@ -236,47 +275,35 @@ const ChatScreen = ({ route, navigation }: any) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.backgroundSecondary,
+    backgroundColor: COLORS.background,
   },
-  headerGradient: {
-    paddingHorizontal: SIZES.spacing20,
-    paddingBottom: SIZES.spacing16,
-  },
-  headerRow: {
+  userRow: {
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  backBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: 'rgba(255,255,255,0.16)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  userInfo: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginLeft: 12,
+    gap: 10,
+    maxWidth: 210,
   },
   userName: {
-    fontSize: SIZES.base,
-    ...FONTS.bold,
+    ...TYPOGRAPHY.title,
     color: COLORS.white,
   },
   userStatus: {
-    fontSize: 11,
+    ...TYPOGRAPHY.caption,
     color: 'rgba(255,255,255,0.8)',
-    ...FONTS.medium,
   },
   actionBtn: {
     width: 44,
     height: 44,
     borderRadius: 22,
     backgroundColor: 'rgba(255,255,255,0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.22)',
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  sheet: {
+    flex: 1,
+    overflow: 'hidden',
   },
   keyboardView: {
     flex: 1,
@@ -286,12 +313,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  emptyWrap: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: SPACING.screenPadding,
+  },
   messageList: {
-    padding: SIZES.spacing20,
-    paddingBottom: 20,
+    padding: SPACING.screenPadding,
+    paddingBottom: 16,
   },
   messageWrapper: {
-    marginBottom: 16,
+    marginBottom: 12,
     width: '100%',
   },
   myMessageWrapper: {
@@ -302,7 +334,7 @@ const styles = StyleSheet.create({
   },
   messageBubble: {
     maxWidth: '80%',
-    padding: 13,
+    padding: 14,
     borderRadius: RADII.lg,
   },
   myBubble: {
@@ -310,14 +342,13 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 4,
   },
   otherBubble: {
-    backgroundColor: COLORS.white,
-    borderBottomLeftRadius: 4,
+    backgroundColor: COLORS.backgroundSecondary,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: COLORS.borderLight,
+    borderBottomLeftRadius: 4,
   },
   messageText: {
-    fontSize: SIZES.md,
-    lineHeight: 20,
+    ...TYPOGRAPHY.body,
   },
   myMessageText: {
     color: COLORS.white,
@@ -329,14 +360,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-end',
-    marginTop: 4,
     gap: 4,
+    marginTop: 4,
   },
   messageTime: {
-    fontSize: 10,
+    fontSize: 10.5,
   },
   myTime: {
-    color: 'rgba(255,255,255,0.7)',
+    color: 'rgba(255,255,255,0.8)',
   },
   otherTime: {
     color: COLORS.textMuted,
@@ -345,60 +376,60 @@ const styles = StyleSheet.create({
     marginLeft: 2,
   },
   quickActionsContainer: {
-    backgroundColor: COLORS.white,
-    paddingVertical: 10,
     borderTopWidth: 1,
-    borderTopColor: COLORS.border,
+    borderTopColor: COLORS.borderLight,
+    paddingVertical: SPACING.sm,
+    backgroundColor: COLORS.white,
   },
   quickActionsScroll: {
-    paddingHorizontal: SIZES.spacing20,
-    gap: 10,
+    paddingHorizontal: SPACING.screenPadding,
+    gap: 8,
   },
   quickActionBtn: {
+    minHeight: 38,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.primaryUltraLight,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 20,
     gap: 6,
-    borderWidth: 1,
-    borderColor: COLORS.primarySoft,
+    paddingHorizontal: 12,
+    borderRadius: RADII.pill,
+    backgroundColor: COLORS.primarySoft,
   },
   quickActionText: {
-    fontSize: SIZES.xs,
-    color: COLORS.primary,
+    fontSize: 12.5,
+    color: COLORS.primaryDeep,
     ...FONTS.bold,
   },
   inputArea: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    paddingHorizontal: SIZES.spacing16,
-    paddingVertical: 12,
+    paddingHorizontal: SPACING.screenPadding,
+    paddingTop: SPACING.sm,
+    gap: 10,
     backgroundColor: COLORS.white,
     borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-    paddingBottom: Platform.OS === 'ios' ? 30 : 12,
+    borderTopColor: COLORS.borderLight,
   },
   input: {
     flex: 1,
-    backgroundColor: COLORS.backgroundGray,
-    borderRadius: 24,
-    paddingHorizontal: 16,
+    minHeight: 46,
+    maxHeight: 110,
+    backgroundColor: COLORS.backgroundSecondary,
+    borderRadius: RADII.input,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingHorizontal: SPACING.md,
     paddingVertical: 10,
-    marginRight: 10,
-    fontSize: SIZES.md,
-    maxHeight: 100,
+    ...TYPOGRAPHY.body,
     color: COLORS.textPrimary,
   },
   sendBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: COLORS.primary,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: COLORS.accent,
     justifyContent: 'center',
     alignItems: 'center',
-    ...SHADOWS.small,
+    ...SHADOWS.soft,
   },
   sendBtnDisabled: {
     backgroundColor: COLORS.textMuted,

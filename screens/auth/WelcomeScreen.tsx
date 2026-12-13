@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Animated,
   Image,
@@ -11,7 +11,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import i18n, { getCurrentLanguage, setLanguage } from '../../utils/i18n';
-import { COLORS, FONTS, GRADIENTS, RADII, SHADOWS, SIZES } from '../../constants/theme';
+import { COLORS, FONTS, GRADIENTS, RADII, SHADOWS, SPACING, TYPOGRAPHY } from '../../constants/theme';
+import { useFadeUp } from '../../hooks/useMotion';
 import {
   AppArrowRightIcon,
   AppGlobeIcon,
@@ -20,29 +21,15 @@ import {
   AppStarIcon,
 } from '../../components/AppIcons';
 import { GradientBox } from '../../components/ui/GradientBox';
+import { Sheet } from '../../components/ui/Sheet';
 import { Button } from '../../components/ui/Button';
+import { WelcomeHeroIllustration } from '../../components/illustrations/MascotIllustrations';
 
 const WelcomeScreen = ({ navigation }: any) => {
   const insets = useSafeAreaInsets();
   const [currentLang, setCurrentLang] = useState(getCurrentLanguage());
-
-  const contentOpacity = useRef(new Animated.Value(0)).current;
-  const contentTranslateY = useRef(new Animated.Value(16)).current;
-
-  useEffect(() => {
-    Animated.parallel([
-      Animated.timing(contentOpacity, {
-        toValue: 1,
-        duration: 420,
-        useNativeDriver: true,
-      }),
-      Animated.timing(contentTranslateY, {
-        toValue: 0,
-        duration: 420,
-        useNativeDriver: true,
-      }),
-    ]).start();
-  }, []);
+  const heroMotion = useFadeUp(40, 14);
+  const listMotion = useFadeUp(120, 14);
 
   const toggleLanguage = async () => {
     const newLang = currentLang === 'fr' ? 'en' : 'fr';
@@ -52,19 +39,19 @@ const WelcomeScreen = ({ navigation }: any) => {
 
   const features = [
     {
-      icon: <AppShieldIcon size={22} color={COLORS.primary} />,
+      icon: <AppShieldIcon size={20} color={COLORS.primary} />,
       iconBg: COLORS.primarySoft,
       titleKey: 'welcome.featureVerifiedTitle',
       descKey: 'welcome.featureVerifiedDesc',
     },
     {
-      icon: <AppStarIcon size={20} color={COLORS.accent} />,
+      icon: <AppStarIcon size={19} color={COLORS.accent} />,
       iconBg: COLORS.accentSoft,
       titleKey: 'welcome.featureRatedTitle',
       descKey: 'welcome.featureRatedDesc',
     },
     {
-      icon: <AppQrIcon size={20} color={COLORS.primaryDeep} />,
+      icon: <AppQrIcon size={19} color={COLORS.primaryDeep} />,
       iconBg: COLORS.primaryUltraLight,
       titleKey: 'welcome.featureQuickTitle',
       descKey: 'welcome.featureQuickDesc',
@@ -73,16 +60,22 @@ const WelcomeScreen = ({ navigation }: any) => {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primaryNavy} />
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        bounces={false}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom, 16) + 8 },
+        ]}
       >
         <GradientBox
           colors={GRADIENTS.header}
-          style={[styles.heroHeader, { paddingTop: Math.max(insets.top + 12, 24) }]}
+          decorCircles
+          style={[styles.heroHeader, { paddingTop: Math.max(insets.top, 24) + 12 }]}
         >
+          {/* Safe Brand + Language Bar (guaranteed inside safe area) */}
           <View style={styles.topRow}>
             <View style={styles.brandRow}>
               <View style={styles.logoBadge}>
@@ -92,41 +85,32 @@ const WelcomeScreen = ({ navigation }: any) => {
                   resizeMode="contain"
                 />
               </View>
-              <Text style={styles.brandText}>Allo Rapido</Text>
+              <Text style={styles.brandText}>{i18n.t('appName')}</Text>
             </View>
 
             <TouchableOpacity
               style={styles.langToggle}
               onPress={toggleLanguage}
-              activeOpacity={0.78}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Switch language"
             >
               <AppGlobeIcon size={15} color={COLORS.white} />
               <Text style={styles.langToggleText}>{currentLang === 'fr' ? 'EN' : 'FR'}</Text>
             </TouchableOpacity>
           </View>
 
-          <Animated.View
-            style={[
-              styles.illustrationCard,
-              {
-                opacity: contentOpacity,
-                transform: [{ translateY: contentTranslateY }],
-              },
-            ]}
-          >
-            <Image
-              source={require('../../assets/illustrations/hero-handyman.png')}
-              style={styles.heroIllustration}
-              resizeMode="contain"
-            />
+          {/* Transparent-background SVG hero mascot overlapping white sheet below */}
+          <Animated.View style={[styles.heroCharacterWrap, heroMotion]}>
+            <WelcomeHeroIllustration width={210} height={184} />
           </Animated.View>
         </GradientBox>
 
-        <View style={styles.sheet}>
+        <Sheet style={styles.sheet}>
           <Text style={styles.appName}>{i18n.t('appName')}</Text>
           <Text style={styles.tagline}>{i18n.t('tagline')}</Text>
 
-          <View style={styles.featuresSection}>
+          <Animated.View style={[styles.featuresSection, listMotion]}>
             {features.map((feature, index) => (
               <View key={index} style={styles.featureRow}>
                 <View style={[styles.featureIconContainer, { backgroundColor: feature.iconBg }]}>
@@ -134,11 +118,13 @@ const WelcomeScreen = ({ navigation }: any) => {
                 </View>
                 <View style={styles.featureTextContainer}>
                   <Text style={styles.featureTitle}>{i18n.t(feature.titleKey)}</Text>
-                  <Text style={styles.featureDesc}>{i18n.t(feature.descKey)}</Text>
+                  <Text style={styles.featureDesc} numberOfLines={2}>
+                    {i18n.t(feature.descKey)}
+                  </Text>
                 </View>
               </View>
             ))}
-          </View>
+          </Animated.View>
 
           <View style={styles.buttonsSection}>
             <Button
@@ -154,7 +140,7 @@ const WelcomeScreen = ({ navigation }: any) => {
               onPress={() => navigation.navigate('Login')}
             />
           </View>
-        </View>
+        </Sheet>
       </ScrollView>
     </View>
   );
@@ -167,132 +153,114 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    paddingBottom: SIZES.spacing24,
   },
   heroHeader: {
-    paddingHorizontal: SIZES.spacing20,
-    paddingBottom: 46,
+    width: '100%',
+    paddingHorizontal: SPACING.screenPadding,
+    paddingBottom: 24,
   },
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: SIZES.spacing16,
+    gap: 12,
   },
   brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    flexShrink: 1,
   },
   logoBadge: {
-    width: 36,
-    height: 36,
+    width: 38,
+    height: 38,
     borderRadius: 12,
     backgroundColor: COLORS.white,
     justifyContent: 'center',
     alignItems: 'center',
   },
   logoSmall: {
-    width: 26,
-    height: 26,
+    width: 28,
+    height: 28,
   },
   brandText: {
-    fontSize: SIZES.xl,
+    ...TYPOGRAPHY.h2,
     color: COLORS.white,
-    ...FONTS.extraBold,
   },
   langToggle: {
-    minHeight: 40,
+    minHeight: 44,
+    paddingHorizontal: 14,
+    borderRadius: RADII.pill,
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.28)',
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.16)',
-    paddingHorizontal: SIZES.spacing12,
-    borderRadius: RADII.pill,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.24)',
     gap: 6,
   },
   langToggleText: {
     color: COLORS.white,
-    fontSize: SIZES.sm,
+    fontSize: 13,
     ...FONTS.bold,
   },
-  illustrationCard: {
-    width: '100%',
-    height: 220,
-    borderRadius: RADII.xl,
-    backgroundColor: 'rgba(255,255,255,0.14)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.2)',
-    overflow: 'hidden',
+  heroCharacterWrap: {
     alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heroIllustration: {
-    width: '100%',
-    height: '100%',
+    justifyContent: 'flex-end',
+    marginTop: SPACING.sm,
+    marginBottom: -14,
   },
   sheet: {
-    marginTop: -24,
-    backgroundColor: COLORS.background,
-    borderTopLeftRadius: RADII.sheet,
-    borderTopRightRadius: RADII.sheet,
-    paddingHorizontal: SIZES.spacing20,
-    paddingTop: SIZES.spacing24,
+    paddingTop: SPACING.xl,
   },
   appName: {
-    fontSize: 30,
+    ...TYPOGRAPHY.display,
     color: COLORS.textPrimary,
-    ...FONTS.extraBold,
     textAlign: 'center',
-    letterSpacing: -0.5,
   },
   tagline: {
-    fontSize: SIZES.md,
+    ...TYPOGRAPHY.body,
     color: COLORS.textSecondary,
     marginTop: 6,
     textAlign: 'center',
-    lineHeight: 20,
   },
   featuresSection: {
-    marginTop: SIZES.spacing20,
-    gap: 12,
+    marginTop: SPACING.lg,
+    gap: 10,
   },
   featureRow: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.backgroundSecondary,
-    borderRadius: RADII.xl,
-    padding: SIZES.spacing12,
+    borderRadius: RADII.card,
+    padding: SPACING.md,
     borderWidth: 1,
     borderColor: COLORS.borderLight,
-    ...SHADOWS.small,
+    ...SHADOWS.soft,
   },
   featureIconContainer: {
-    width: 44,
-    height: 44,
-    borderRadius: RADII.sm,
+    width: 42,
+    height: 42,
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: SIZES.spacing12,
+    marginRight: SPACING.md,
   },
   featureTextContainer: {
     flex: 1,
   },
   featureTitle: {
-    fontSize: SIZES.md,
+    ...TYPOGRAPHY.title,
+    fontSize: 14.5,
     color: COLORS.textPrimary,
-    ...FONTS.bold,
-    marginBottom: 2,
   },
   featureDesc: {
-    fontSize: SIZES.sm,
+    ...TYPOGRAPHY.caption,
     color: COLORS.textSecondary,
-    lineHeight: 17,
+    marginTop: 2,
   },
   buttonsSection: {
-    marginTop: SIZES.spacing24,
-    gap: 12,
+    marginTop: SPACING.xl,
+    gap: 10,
   },
 });
 

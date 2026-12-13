@@ -10,11 +10,20 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../store/authStore';
-import { COLORS, FONTS, GRADIENTS, RADII, SHADOWS, SIZES } from '../constants/theme';
+import {
+  COLORS,
+  FONTS,
+  RADII,
+  SHADOWS,
+  SPACING,
+  TYPOGRAPHY,
+  getTabBarBottomPadding,
+} from '../constants/theme';
 import { API_BASE_URL } from '../services/api';
 import { RowListSkeleton } from '../components/SkeletonLoader';
 import i18n from '../utils/i18n';
-import { GradientBox } from '../components/ui/GradientBox';
+import { ScreenHeader } from '../components/ui/ScreenHeader';
+import { Sheet } from '../components/ui/Sheet';
 import { Avatar } from '../components/ui/Avatar';
 import { EmptyState } from '../components/ui/EmptyState';
 import { AppChevronRightIcon } from '../components/AppIcons';
@@ -24,6 +33,7 @@ const ChatListScreen = ({ navigation }: any) => {
   const insets = useSafeAreaInsets();
   const [conversations, setConversations] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
@@ -31,18 +41,21 @@ const ChatListScreen = ({ navigation }: any) => {
   }, []);
 
   const fetchConversations = async () => {
+    setHasError(false);
     try {
       const response = await fetch(`${API_BASE_URL}/api/messages`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
       });
+      if (!response.ok) throw new Error('Failed to load messages');
       const data = await response.json();
       if (data.conversations) {
         setConversations(data.conversations);
       }
     } catch (error) {
       console.error('Error fetching conversations:', error);
+      setHasError(true);
     } finally {
       setIsLoading(false);
       setRefreshing(false);
@@ -56,6 +69,8 @@ const ChatListScreen = ({ navigation }: any) => {
 
   const renderConversationItem = ({ item, index }: { item: any; index: number }) => {
     const lastMsg = item.lastMessage || {};
+    const hasUnread =
+      Boolean(lastMsg.senderId) && lastMsg.senderId !== user?.id && lastMsg.read === false;
     const formattedTime = lastMsg.createdAt
       ? new Date(lastMsg.createdAt).toLocaleTimeString([], {
           hour: '2-digit',
@@ -72,9 +87,12 @@ const ChatListScreen = ({ navigation }: any) => {
             recipientId: item.id,
           })
         }
-        activeOpacity={0.82}
+        activeOpacity={0.86}
       >
-        <Avatar index={index} size={52} />
+        <View style={styles.avatarWrap}>
+          <Avatar index={index} size={52} />
+          {hasUnread ? <View style={styles.unreadDot} /> : null}
+        </View>
         <View style={styles.chatInfo}>
           <View style={styles.cardHeader}>
             <Text style={styles.name} numberOfLines={1}>
@@ -83,11 +101,12 @@ const ChatListScreen = ({ navigation }: any) => {
             {formattedTime ? <Text style={styles.time}>{formattedTime}</Text> : null}
           </View>
           <View style={styles.rolePill}>
-            <Text style={styles.roleText}>
-              {item.role === 'VENDOR' ? 'Artisan' : 'Client'}
-            </Text>
+            <Text style={styles.roleText}>{item.role === 'VENDOR' ? 'Artisan' : 'Client'}</Text>
           </View>
-          <Text style={styles.lastMessage} numberOfLines={1}>
+          <Text
+            style={[styles.lastMessage, hasUnread && styles.unreadMsg]}
+            numberOfLines={1}
+          >
             {lastMsg.senderId === user?.id ? `You: ${lastMsg.text || ''}` : lastMsg.text || ''}
           </Text>
         </View>
@@ -98,27 +117,38 @@ const ChatListScreen = ({ navigation }: any) => {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primaryNavy} />
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
 
-      <GradientBox
-        colors={GRADIENTS.header}
-        style={[styles.headerGradient, { paddingTop: Math.max(insets.top + 14, 26) }]}
-      >
-        <Text style={styles.headerTitle}>{i18n.t('tabs.messages')}</Text>
-        <Text style={styles.headerSub}>Direct chat with your Allo Rapido pro</Text>
-      </GradientBox>
+      <ScreenHeader
+        title={i18n.t('tabs.messages')}
+        subtitle="Direct chat with your Allo Rapido pro"
+        badgeText={conversations.length > 0 ? `${conversations.length} active` : undefined}
+      />
 
-      <View style={styles.sheet}>
+      <Sheet noPadding style={styles.sheet}>
         {isLoading ? (
           <View style={styles.loadingContainer}>
             <RowListSkeleton count={5} />
+          </View>
+        ) : hasError && conversations.length === 0 ? (
+          <View style={styles.emptyWrap}>
+            <EmptyState
+              variant="error"
+              title={i18n.t('common.error')}
+              subtitle={i18n.t('errors.networkError')}
+              ctaLabel={i18n.t('common.retry')}
+              onCtaPress={fetchConversations}
+            />
           </View>
         ) : conversations.length > 0 ? (
           <FlatList
             data={conversations}
             renderItem={renderConversationItem}
             keyExtractor={(item) => item.id}
-            contentContainerStyle={styles.listContent}
+            contentContainerStyle={[
+              styles.listContent,
+              { paddingBottom: getTabBarBottomPadding(insets.bottom) },
+            ]}
             showsVerticalScrollIndicator={false}
             refreshControl={
               <RefreshControl
@@ -145,7 +175,7 @@ const ChatListScreen = ({ navigation }: any) => {
             />
           </View>
         )}
-      </View>
+      </Sheet>
     </View>
   );
 };
@@ -155,47 +185,41 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  headerGradient: {
-    paddingHorizontal: SIZES.spacing20,
-    paddingBottom: 42,
-  },
-  headerTitle: {
-    fontSize: 28,
-    color: COLORS.white,
-    ...FONTS.extraBold,
-  },
-  headerSub: {
-    fontSize: SIZES.md,
-    color: 'rgba(255,255,255,0.84)',
-    marginTop: 4,
-  },
   sheet: {
     flex: 1,
-    marginTop: -24,
-    backgroundColor: COLORS.background,
-    borderTopLeftRadius: RADII.sheet,
-    borderTopRightRadius: RADII.sheet,
-    paddingTop: SIZES.spacing16,
+    paddingTop: SPACING.xl,
   },
   loadingContainer: {
-    padding: SIZES.spacing20,
+    paddingHorizontal: SPACING.screenPadding,
   },
   listContent: {
-    paddingHorizontal: SIZES.spacing20,
-    paddingTop: 4,
-    paddingBottom: 114,
+    paddingHorizontal: SPACING.screenPadding,
     gap: 12,
   },
   chatCard: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.white,
-    borderRadius: RADII.xl,
-    padding: SIZES.spacing12,
+    borderRadius: RADII.card,
+    padding: SPACING.md,
     borderWidth: 1,
     borderColor: COLORS.borderLight,
     gap: 12,
-    ...SHADOWS.small,
+    ...SHADOWS.soft,
+  },
+  avatarWrap: {
+    position: 'relative',
+  },
+  unreadDot: {
+    position: 'absolute',
+    top: 2,
+    right: 2,
+    width: 11,
+    height: 11,
+    borderRadius: 6,
+    backgroundColor: COLORS.accent,
+    borderWidth: 2,
+    borderColor: COLORS.white,
   },
   chatInfo: {
     flex: 1,
@@ -206,16 +230,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   name: {
-    fontSize: SIZES.base,
+    ...TYPOGRAPHY.title,
     color: COLORS.textPrimary,
-    ...FONTS.bold,
     flex: 1,
     marginRight: 8,
   },
   time: {
-    fontSize: 11,
+    ...TYPOGRAPHY.caption,
     color: COLORS.textMuted,
-    ...FONTS.medium,
   },
   rolePill: {
     alignSelf: 'flex-start',
@@ -231,12 +253,16 @@ const styles = StyleSheet.create({
     ...FONTS.bold,
   },
   lastMessage: {
-    fontSize: SIZES.sm,
+    fontSize: 13.5,
     color: COLORS.textSecondary,
     marginTop: 4,
   },
+  unreadMsg: {
+    color: COLORS.textPrimary,
+    ...FONTS.bold,
+  },
   emptyWrap: {
-    padding: SIZES.spacing20,
+    paddingHorizontal: SPACING.screenPadding,
   },
 });
 

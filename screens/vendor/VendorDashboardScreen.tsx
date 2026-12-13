@@ -1,30 +1,32 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  StatusBar,
-  ActivityIndicator,
-  RefreshControl,
   Modal,
+  RefreshControl,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import {
-  Briefcase,
-  Clock,
-  CheckCircle,
-  DollarSign,
-  QrCode,
-  X
-} from 'lucide-react-native';
+import { Briefcase, CheckCircle, Clock, DollarSign, QrCode, X } from 'lucide-react-native';
 import QRCode from 'react-native-qrcode-svg';
-import { COLORS, SIZES, SHADOWS, FONTS, GRADIENTS, RADII } from '../../constants/theme';
+import {
+  COLORS,
+  FONTS,
+  RADII,
+  SHADOWS,
+  SPACING,
+  TYPOGRAPHY,
+  getTabBarBottomPadding,
+} from '../../constants/theme';
 import { useAuth } from '../../store/authStore';
-import { API_BASE_URL, API_ENDPOINTS, createApiUrl } from '../../services/api';
+import { API_ENDPOINTS, createApiUrl } from '../../services/api';
 import { RowListSkeleton } from '../../components/SkeletonLoader';
-import { GradientBox } from '../../components/ui/GradientBox';
+import { ScreenHeader } from '../../components/ui/ScreenHeader';
+import { Sheet } from '../../components/ui/Sheet';
+import { SectionHeader } from '../../components/ui/SectionHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { AppBellIcon } from '../../components/AppIcons';
 
@@ -41,7 +43,7 @@ const VendorDashboardScreen = ({ navigation }: any) => {
     try {
       const response = await fetch(createApiUrl(API_ENDPOINTS.BOOKINGS), {
         headers: {
-          'Authorization': `Bearer ${token}`,
+          Authorization: `Bearer ${token}`,
         },
       });
       const data = await response.json();
@@ -65,209 +67,243 @@ const VendorDashboardScreen = ({ navigation }: any) => {
     fetchVendorBookings();
   };
 
-  // Calculate dynamic stats
-  const activeJobs = bookings.filter(b => b.status === 'IN_PROGRESS');
-  const pendingRequests = bookings.filter(b => b.status === 'PENDING' || b.status === 'CONFIRMED');
-  const completedJobs = bookings.filter(b => b.status === 'COMPLETED');
-  
+  const activeJobs = bookings.filter((b) => b.status === 'IN_PROGRESS');
+  const pendingRequests = bookings.filter(
+    (b) => b.status === 'PENDING' || b.status === 'CONFIRMED'
+  );
+  const completedJobs = bookings.filter((b) => b.status === 'COMPLETED');
   const totalEarnings = completedJobs.reduce((sum, b) => sum + (b.totalAmount || 0), 0);
 
   const stats = [
-    { label: 'Active Jobs', value: activeJobs.length.toString(), icon: Briefcase, color: COLORS.primary },
-    { label: 'Requests', value: pendingRequests.length.toString(), icon: Clock, color: COLORS.accent },
-    { label: 'Completed', value: completedJobs.length.toString(), icon: CheckCircle, color: COLORS.success },
-    { label: 'Earnings', value: `${totalEarnings.toLocaleString()} CFA`, icon: DollarSign, color: COLORS.info },
+    {
+      label: 'Active Jobs',
+      value: activeJobs.length.toString(),
+      icon: Briefcase,
+      color: COLORS.primary,
+      bg: COLORS.primarySoft,
+    },
+    {
+      label: 'Requests',
+      value: pendingRequests.length.toString(),
+      icon: Clock,
+      color: COLORS.accent,
+      bg: COLORS.accentSoft,
+    },
+    {
+      label: 'Completed',
+      value: completedJobs.length.toString(),
+      icon: CheckCircle,
+      color: COLORS.success,
+      bg: COLORS.successLight,
+    },
+    {
+      label: 'Earnings',
+      value: `${totalEarnings.toLocaleString()} CFA`,
+      icon: DollarSign,
+      color: COLORS.primaryDeep,
+      bg: COLORS.primaryUltraLight,
+    },
   ];
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primaryNavy} />
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={{ paddingBottom: getTabBarBottomPadding(insets.bottom) }}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[COLORS.primary]} tintColor={COLORS.white} />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={[COLORS.primary]}
+            tintColor={COLORS.white}
+          />
         }
       >
-        <GradientBox
-          colors={GRADIENTS.header}
-          style={[styles.headerGradient, { paddingTop: Math.max(insets.top + 14, 26) }]}
-        >
-          <View style={styles.headerTopRow}>
-            <View>
-              <Text style={styles.greeting}>Allo Rapido Pro</Text>
-              <Text style={styles.subGreeting}>Welcome back, {user?.firstName}</Text>
-            </View>
-            <TouchableOpacity style={styles.notifButton} onPress={() => navigation.navigate('Calendar')}>
-              <AppBellIcon size={20} color={COLORS.white} />
+        <ScreenHeader
+          title="Allo Rapido Pro"
+          subtitle={`Welcome back, ${user?.firstName || 'Artisan'}`}
+          rightSlot={
+            <TouchableOpacity
+              style={styles.notifButton}
+              onPress={() => navigation.navigate('Calendar')}
+            >
+              <AppBellIcon size={19} color={COLORS.white} />
               {pendingRequests.length > 0 ? <View style={styles.notifBadge} /> : null}
             </TouchableOpacity>
-          </View>
-        </GradientBox>
+          }
+        />
 
-        <View style={styles.sheet}>
-        {/* Stats Grid */}
-        <View style={styles.statsGrid}>
-          {stats.map((stat, index) => (
-            <View key={index} style={styles.statCard}>
-              <View style={[styles.statIconContainer, { backgroundColor: `${stat.color}15` }]}>
-                <stat.icon size={20} color={stat.color} />
+        <Sheet>
+          <View style={styles.statsGrid}>
+            {stats.map((stat, index) => (
+              <View key={index} style={styles.statCard}>
+                <View style={[styles.statIconContainer, { backgroundColor: stat.bg }]}>
+                  <stat.icon size={19} color={stat.color} />
+                </View>
+                <Text style={styles.statValue}>{stat.value}</Text>
+                <Text style={styles.statLabel}>{stat.label}</Text>
               </View>
-              <Text style={styles.statValue}>{stat.value}</Text>
-              <Text style={styles.statLabel}>{stat.label}</Text>
-            </View>
-          ))}
-        </View>
-
-        {/* Booking Requests */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>New Requests</Text>
-            <TouchableOpacity onPress={() => navigation.navigate('Calendar')}>
-              <Text style={styles.seeAllText}>View All</Text>
-            </TouchableOpacity>
+            ))}
           </View>
-          
-          {isLoading ? (
-            <RowListSkeleton count={2} />
-          ) : pendingRequests.length > 0 ? (
-            pendingRequests.map((req) => {
-              const clientName = `${req.client?.firstName} ${req.client?.lastName}`;
-              return (
-                <TouchableOpacity 
-                  key={req.id} 
-                  style={styles.requestCard} 
-                  activeOpacity={0.7}
-                  onPress={() => navigation.navigate('Chat', { 
-                    recipientName: clientName, 
-                    recipientId: req.clientId,
-                    bookingId: req.id 
-                  })}
-                >
-                  <View style={styles.requestInfo}>
-                    <Text style={styles.clientName}>{clientName}</Text>
-                    <Text style={styles.serviceText}>Order ID: #{req.id.slice(-6)}</Text>
-                    <View style={styles.timeRow}>
-                      <Clock size={14} color={COLORS.textMuted} />
-                      <Text style={styles.timeText}>
-                        {new Date(req.createdAt).toLocaleDateString()} {new Date(req.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+
+          <View style={styles.section}>
+            <SectionHeader
+              title="New Requests"
+              actionLabel="View All"
+              onActionPress={() => navigation.navigate('Calendar')}
+            />
+
+            {isLoading ? (
+              <RowListSkeleton count={2} />
+            ) : pendingRequests.length > 0 ? (
+              pendingRequests.map((req) => {
+                const clientName = `${req.client?.firstName || ''} ${req.client?.lastName || ''}`.trim();
+                return (
+                  <TouchableOpacity
+                    key={req.id}
+                    style={styles.requestCard}
+                    activeOpacity={0.85}
+                    onPress={() =>
+                      navigation.navigate('Chat', {
+                        recipientName: clientName,
+                        recipientId: req.clientId,
+                        bookingId: req.id,
+                      })
+                    }
+                  >
+                    <View style={styles.requestInfo}>
+                      <Text style={styles.clientName}>{clientName}</Text>
+                      <Text style={styles.serviceText}>
+                        Order #{String(req.id).slice(-6)}
+                      </Text>
+                      <View style={styles.timeRow}>
+                        <Clock size={13} color={COLORS.textMuted} />
+                        <Text style={styles.timeText}>
+                          {new Date(req.createdAt).toLocaleDateString()}
+                        </Text>
+                      </View>
+                    </View>
+                    <View style={styles.requestAction}>
+                      <Text style={styles.priceText}>
+                        {req.totalAmount?.toLocaleString()} CFA
+                      </Text>
+                      <View style={styles.statusLabelBadge}>
+                        <Text style={styles.statusLabelText}>{req.status}</Text>
+                      </View>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })
+            ) : (
+              <EmptyState
+                compact
+                variant="bookings"
+                title="No pending requests"
+                subtitle="New client booking requests for your trade will show up here automatically."
+              />
+            )}
+          </View>
+
+          <View style={styles.section}>
+            <SectionHeader title="Active Jobs" />
+            {isLoading ? (
+              <RowListSkeleton count={1} />
+            ) : activeJobs.length > 0 ? (
+              activeJobs.map((job) => {
+                const clientName = `${job.client?.firstName || ''} ${job.client?.lastName || ''}`.trim();
+                return (
+                  <TouchableOpacity
+                    key={job.id}
+                    style={styles.jobCard}
+                    onPress={() =>
+                      navigation.navigate('Chat', {
+                        recipientName: clientName,
+                        recipientId: job.clientId,
+                        bookingId: job.id,
+                      })
+                    }
+                  >
+                    <View style={styles.jobHeader}>
+                      <View>
+                        <Text style={styles.jobClient}>{clientName}</Text>
+                        <Text style={styles.jobService}>
+                          Order #{String(job.id).slice(-6)}
+                        </Text>
+                      </View>
+                      <TouchableOpacity
+                        style={styles.qrBtn}
+                        onPress={() => {
+                          setSelectedBooking(job);
+                          setShowQRModal(true);
+                        }}
+                      >
+                        <QrCode size={18} color={COLORS.primaryDeep} />
+                        <Text style={styles.qrBtnText}>Show QR</Text>
+                      </TouchableOpacity>
+                    </View>
+                    <View style={styles.jobFooter}>
+                      <View style={styles.statusBadge}>
+                        <Text style={styles.statusText}>{job.status}</Text>
+                      </View>
+                      <Text style={styles.priceTextSmall}>
+                        {job.totalAmount?.toLocaleString()} CFA
                       </Text>
                     </View>
-                  </View>
-                  <View style={styles.requestAction}>
-                    <Text style={styles.priceText}>{req.totalAmount?.toLocaleString()} CFA</Text>
-                    <View style={styles.statusLabelBadge}>
-                      <Text style={styles.statusLabelText}>{req.status}</Text>
-                    </View>
-                  </View>
-                </TouchableOpacity>
-              );
-            })
-          ) : (
-            <EmptyState
-              variant="bookings"
-              title="No pending requests"
-              subtitle="New client booking requests for your trade will show up here automatically."
-            />
-          )}
-        </View>
+                  </TouchableOpacity>
+                );
+              })
+            ) : (
+              <EmptyState
+                compact
+                variant="providers"
+                title="No active jobs in progress"
+                subtitle="Confirmed jobs you start via QR scan appear here."
+              />
+            )}
+          </View>
+        </Sheet>
+      </ScrollView>
 
-        {/* Active Jobs / Orders */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Confirmed Orders / Active Jobs</Text>
-          {isLoading ? (
-            <RowListSkeleton count={1} />
-          ) : activeJobs.length > 0 ? (
-            activeJobs.map((job) => {
-              const clientName = `${job.client?.firstName} ${job.client?.lastName}`;
-              return (
-                <TouchableOpacity 
-                  key={job.id} 
-                  style={styles.jobCard}
-                  onPress={() => navigation.navigate('Chat', { 
-                    recipientName: clientName, 
-                    recipientId: job.clientId,
-                    bookingId: job.id 
-                  })}
-                >
-                  <View style={styles.jobHeader}>
-                    <View>
-                      <Text style={styles.jobClient}>{clientName}</Text>
-                      <Text style={styles.jobService}>Order ID: #{job.id.slice(-6)}</Text>
-                    </View>
-                    <TouchableOpacity 
-                      style={styles.qrBtn}
-                      onPress={() => {
-                        setSelectedBooking(job);
-                        setShowQRModal(true);
-                      }}
-                    >
-                      <QrCode size={20} color={COLORS.primary} />
-                      <Text style={styles.qrBtnText}>Show QR</Text>
-                    </TouchableOpacity>
-                  </View>
-                  <View style={styles.jobFooter}>
-                    <View style={styles.statusBadge}>
-                      <Text style={styles.statusText}>{job.status}</Text>
-                    </View>
-                    <Text style={styles.priceTextSmall}>{job.totalAmount?.toLocaleString()} CFA</Text>
-                  </View>
-                </TouchableOpacity>
-              );
-            })
-          ) : (
-            <View style={styles.emptyCard}>
-              <Text style={styles.emptyCardText}>No active jobs in progress.</Text>
-            </View>
-          )}
-        </View>
-
-        {/* QR Modal */}
-        <Modal
-          visible={showQRModal}
-          transparent={true}
-          animationType="slide"
-          onRequestClose={() => setShowQRModal(false)}
-        >
-          <View style={styles.modalOverlay}>
-            <View style={styles.modalContent}>
-              <View style={styles.modalHeader}>
-                <Text style={styles.modalTitle}>Security QR Code</Text>
-                <TouchableOpacity onPress={() => setShowQRModal(false)}>
-                  <X size={24} color={COLORS.textPrimary} />
-                </TouchableOpacity>
-              </View>
-              
-              <View style={styles.qrContainer}>
-                <Text style={styles.qrInstruction}>
-                  Show this code to the client to start/end the job.
-                </Text>
-                <View style={styles.qrWrapper}>
-                  {selectedBooking && (
-                    <QRCode
-                      value={selectedBooking.securityCode}
-                      size={200}
-                      color={COLORS.textPrimary}
-                      backgroundColor={COLORS.white}
-                    />
-                  )}
-                </View>
-                <Text style={styles.bookingId}>Order ID: #{selectedBooking?.id}</Text>
-              </View>
-
-              <TouchableOpacity 
-                style={styles.closeBtn}
-                onPress={() => setShowQRModal(false)}
-              >
-                <Text style={styles.closeBtnText}>Done</Text>
+      <Modal
+        visible={showQRModal}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowQRModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Security QR Code</Text>
+              <TouchableOpacity onPress={() => setShowQRModal(false)}>
+                <X size={24} color={COLORS.textPrimary} />
               </TouchableOpacity>
             </View>
-          </View>
-        </Modal>
 
+            <View style={styles.qrContainer}>
+              <Text style={styles.qrInstruction}>
+                Show this code to the client to start or complete the job.
+              </Text>
+              <View style={styles.qrWrapper}>
+                {selectedBooking ? (
+                  <QRCode
+                    value={selectedBooking.securityCode}
+                    size={200}
+                    color={COLORS.textPrimary}
+                    backgroundColor={COLORS.white}
+                  />
+                ) : null}
+              </View>
+              <Text style={styles.bookingId}>Order #{selectedBooking?.id}</Text>
+            </View>
+
+            <TouchableOpacity style={styles.closeBtn} onPress={() => setShowQRModal(false)}>
+              <Text style={styles.closeBtnText}>Done</Text>
+            </TouchableOpacity>
+          </View>
         </View>
-      </ScrollView>
+      </Modal>
     </View>
   );
 };
@@ -276,25 +312,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.background,
-  },
-  headerGradient: {
-    paddingHorizontal: SIZES.spacing20,
-    paddingBottom: 42,
-  },
-  headerTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  greeting: {
-    fontSize: 26,
-    ...FONTS.extraBold,
-    color: COLORS.white,
-  },
-  subGreeting: {
-    fontSize: SIZES.md,
-    color: 'rgba(255,255,255,0.84)',
-    marginTop: 2,
   },
   notifButton: {
     width: 44,
@@ -315,252 +332,211 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: COLORS.accent,
   },
-  scrollContent: {
-    paddingBottom: 114,
-  },
-  sheet: {
-    marginTop: -24,
-    backgroundColor: COLORS.background,
-    borderTopLeftRadius: RADII.sheet,
-    borderTopRightRadius: RADII.sheet,
-    padding: SIZES.spacing20,
-  },
   statsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
     rowGap: 12,
-    marginBottom: SIZES.spacing24,
+    marginBottom: SPACING.xl,
   },
   statCard: {
     width: '48.2%',
     backgroundColor: COLORS.white,
-    padding: SIZES.spacing16,
-    borderRadius: RADII.xl,
+    padding: SPACING.lg,
+    borderRadius: RADII.card,
     borderWidth: 1,
     borderColor: COLORS.borderLight,
-    ...SHADOWS.small,
+    ...SHADOWS.soft,
   },
   statIconContainer: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 40,
+    height: 40,
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: SPACING.sm,
   },
   statValue: {
-    fontSize: SIZES.lg,
-    ...FONTS.bold,
+    ...TYPOGRAPHY.h2,
     color: COLORS.textPrimary,
   },
   statLabel: {
-    fontSize: SIZES.xs,
+    ...TYPOGRAPHY.caption,
     color: COLORS.textSecondary,
-    ...FONTS.medium,
+    marginTop: 2,
   },
   section: {
-    marginBottom: SIZES.spacing24,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: SIZES.spacing12,
-  },
-  sectionTitle: {
-    fontSize: SIZES.base,
-    ...FONTS.bold,
-    color: COLORS.textPrimary,
-  },
-  seeAllText: {
-    fontSize: SIZES.sm,
-    color: COLORS.primary,
-    ...FONTS.medium,
+    marginBottom: SPACING.xl,
   },
   requestCard: {
     flexDirection: 'row',
-    backgroundColor: COLORS.white,
-    padding: SIZES.spacing16,
-    borderRadius: SIZES.radiusMd,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    justifyContent: 'space-between',
     alignItems: 'center',
+    backgroundColor: COLORS.white,
+    borderRadius: RADII.card,
+    padding: SPACING.lg,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    marginBottom: 10,
+    ...SHADOWS.soft,
   },
   requestInfo: {
     flex: 1,
+    paddingRight: 8,
   },
   clientName: {
-    fontSize: SIZES.md,
-    ...FONTS.bold,
+    ...TYPOGRAPHY.title,
     color: COLORS.textPrimary,
   },
   serviceText: {
-    fontSize: SIZES.sm,
+    ...TYPOGRAPHY.caption,
     color: COLORS.textSecondary,
-    marginVertical: 2,
+    marginTop: 2,
   },
   timeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    marginTop: 4,
+    gap: 5,
+    marginTop: 6,
   },
   timeText: {
-    fontSize: SIZES.xs,
+    ...TYPOGRAPHY.caption,
     color: COLORS.textMuted,
   },
   requestAction: {
     alignItems: 'flex-end',
+    gap: 6,
   },
   priceText: {
-    fontSize: SIZES.md,
-    ...FONTS.bold,
-    color: COLORS.success,
-    marginBottom: 8,
+    fontSize: 15,
+    color: COLORS.primaryDeep,
+    ...FONTS.extraBold,
   },
   statusLabelBadge: {
-    backgroundColor: COLORS.primaryUltraLight,
-    paddingHorizontal: 8,
+    paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 4,
+    borderRadius: RADII.pill,
+    backgroundColor: COLORS.primarySoft,
   },
   statusLabelText: {
     fontSize: 10,
-    color: COLORS.primary,
+    color: COLORS.primaryDeep,
     ...FONTS.bold,
   },
   jobCard: {
     backgroundColor: COLORS.white,
-    padding: SIZES.spacing16,
-    borderRadius: SIZES.radiusMd,
+    borderRadius: RADII.card,
+    padding: SPACING.lg,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    marginBottom: 12,
+    borderColor: COLORS.borderLight,
+    marginBottom: 10,
+    ...SHADOWS.soft,
   },
   jobHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: 16,
+    alignItems: 'center',
   },
   jobClient: {
-    fontSize: SIZES.md,
-    ...FONTS.bold,
+    ...TYPOGRAPHY.title,
     color: COLORS.textPrimary,
   },
   jobService: {
-    fontSize: SIZES.sm,
+    ...TYPOGRAPHY.caption,
     color: COLORS.textSecondary,
-  },
-  statusBadge: {
-    backgroundColor: COLORS.accentSoft,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
-  },
-  statusText: {
-    fontSize: 10,
-    color: COLORS.accent,
-    ...FONTS.bold,
-  },
-  jobFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 12,
+    marginTop: 2,
   },
   qrBtn: {
+    minHeight: 40,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: COLORS.primaryUltraLight,
+    backgroundColor: COLORS.primarySoft,
     paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: SIZES.radiusSm,
+    borderRadius: RADII.pill,
   },
   qrBtnText: {
-    fontSize: SIZES.xs,
-    color: COLORS.primary,
+    fontSize: 12.5,
+    color: COLORS.primaryDeep,
+    ...FONTS.bold,
+  },
+  jobFooter: {
+    marginTop: SPACING.md,
+    paddingTop: SPACING.md,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.borderLight,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  statusBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: RADII.pill,
+    backgroundColor: COLORS.accentSoft,
+  },
+  statusText: {
+    fontSize: 10,
+    color: COLORS.accentDark,
     ...FONTS.bold,
   },
   priceTextSmall: {
-    fontSize: SIZES.sm,
-    ...FONTS.bold,
-    color: COLORS.success,
+    fontSize: 15,
+    color: COLORS.primaryDeep,
+    ...FONTS.extraBold,
   },
-  emptyCard: {
-    backgroundColor: COLORS.white,
-    borderRadius: SIZES.radiusMd,
-    padding: SIZES.spacing20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  emptyCardText: {
-    fontSize: SIZES.sm,
-    color: COLORS.textMuted,
-    ...FONTS.medium,
-  },
-  // Modal Styles
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: COLORS.overlay,
     justifyContent: 'flex-end',
   },
   modalContent: {
     backgroundColor: COLORS.white,
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
-    padding: SIZES.spacing24,
-    minHeight: 450,
+    borderTopLeftRadius: RADII.sheet,
+    borderTopRightRadius: RADII.sheet,
+    padding: SPACING.xxl,
   },
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 30,
   },
   modalTitle: {
-    fontSize: SIZES.lg,
-    ...FONTS.bold,
+    ...TYPOGRAPHY.h2,
     color: COLORS.textPrimary,
   },
   qrContainer: {
     alignItems: 'center',
+    marginVertical: SPACING.xl,
   },
   qrInstruction: {
-    fontSize: SIZES.sm,
+    ...TYPOGRAPHY.body,
     color: COLORS.textSecondary,
     textAlign: 'center',
-    marginBottom: 24,
-    paddingHorizontal: 30,
+    marginBottom: SPACING.lg,
   },
   qrWrapper: {
-    padding: 20,
+    padding: SPACING.lg,
     backgroundColor: COLORS.white,
-    borderRadius: 20,
-    ...SHADOWS.medium,
-    marginBottom: 20,
+    borderRadius: RADII.card,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
   },
   bookingId: {
-    fontSize: SIZES.xs,
+    ...TYPOGRAPHY.caption,
     color: COLORS.textMuted,
-    ...FONTS.medium,
+    marginTop: SPACING.md,
   },
   closeBtn: {
+    minHeight: 50,
     backgroundColor: COLORS.primary,
-    width: '100%',
-    paddingVertical: 16,
-    borderRadius: SIZES.radiusMd,
+    borderRadius: RADII.pill,
+    justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 40,
   },
   closeBtnText: {
     color: COLORS.white,
-    fontSize: SIZES.base,
+    fontSize: 15,
     ...FONTS.bold,
   },
 });

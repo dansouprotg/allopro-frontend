@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, ViewStyle } from 'react-native';
-import { COLORS, FONTS, RADII, SIZES } from '../../constants/theme';
+import { COLORS, FONTS, RADII, SPACING } from '../../constants/theme';
 
 interface ChipProps {
   label: string;
@@ -14,8 +14,9 @@ export const Chip = ({ label, active = false, onPress, style }: ChipProps) => {
     <TouchableOpacity
       style={[styles.chip, active && styles.activeChip, style]}
       onPress={onPress}
-      activeOpacity={0.75}
+      activeOpacity={0.78}
       disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : undefined}
     >
       <Text style={[styles.label, active && styles.activeLabel]}>{label}</Text>
     </TouchableOpacity>
@@ -24,11 +25,11 @@ export const Chip = ({ label, active = false, onPress, style }: ChipProps) => {
 
 const styles = StyleSheet.create({
   chip: {
-    minHeight: 36,
-    paddingHorizontal: SIZES.spacing12,
-    paddingVertical: 7,
+    minHeight: 44,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: 10,
     borderRadius: RADII.pill,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.backgroundSecondary,
     borderWidth: 1,
     borderColor: COLORS.border,
     justifyContent: 'center',
@@ -39,9 +40,9 @@ const styles = StyleSheet.create({
     borderColor: COLORS.primary,
   },
   label: {
-    fontSize: SIZES.sm,
+    fontSize: 13.5,
     color: COLORS.textInk,
-    ...FONTS.semiBold,
+    ...FONTS.bold,
   },
   activeLabel: {
     color: COLORS.white,

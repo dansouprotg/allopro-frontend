@@ -1,6 +1,7 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { COLORS, FONTS, RADII, SHADOWS, SIZES } from '../../constants/theme';
+import { Animated, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { COLORS, FONTS, RADII, SHADOWS, SPACING, TYPOGRAPHY } from '../../constants/theme';
+import { usePressScale } from '../../hooks/useMotion';
 import { AppArrowUpRightIcon, AppShieldIcon, AppStarIcon } from '../AppIcons';
 import { Avatar } from './Avatar';
 
@@ -17,35 +18,45 @@ export const ProviderCard = ({
   onPress,
   availableLabel,
 }: ProviderCardProps) => {
+  const { scale, onPressIn, onPressOut } = usePressScale(0.98);
   const profile = vendor.profile || {};
   const rating = profile.averageRating || '5.0';
   const jobs = profile.totalJobs || 0;
 
   return (
-    <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.85}>
-      <Avatar index={index} size={56} />
-      <View style={styles.info}>
-        <View style={styles.topRow}>
-          <Text style={styles.name} numberOfLines={1}>
-            {vendor.firstName} {vendor.lastName}
-          </Text>
-          {profile.ninVerified ? <AppShieldIcon size={15} color={COLORS.primary} /> : null}
-        </View>
-        <Text style={styles.profession} numberOfLines={1}>
-          {profile.profession || availableLabel}
-        </Text>
-        <View style={styles.metaRow}>
-          <View style={styles.ratingPill}>
-            <AppStarIcon size={12} color={COLORS.accent} />
-            <Text style={styles.ratingText}>{rating}</Text>
+    <Animated.View style={{ transform: [{ scale }] }}>
+      <TouchableOpacity
+        style={styles.card}
+        onPress={onPress}
+        onPressIn={onPressIn}
+        onPressOut={onPressOut}
+        activeOpacity={0.9}
+        accessibilityRole="button"
+      >
+        <Avatar index={index} size={56} />
+        <View style={styles.info}>
+          <View style={styles.topRow}>
+            <Text style={styles.name} numberOfLines={1}>
+              {vendor.firstName} {vendor.lastName}
+            </Text>
+            {profile.ninVerified ? <AppShieldIcon size={15} color={COLORS.primary} /> : null}
           </View>
-          <Text style={styles.jobsText}>{jobs} jobs</Text>
+          <Text style={styles.profession} numberOfLines={1}>
+            {profile.profession || availableLabel}
+          </Text>
+          <View style={styles.metaRow}>
+            <View style={styles.ratingPill}>
+              <AppStarIcon size={12} color={COLORS.accent} />
+              <Text style={styles.ratingText}>{rating}</Text>
+            </View>
+            <Text style={styles.jobsText}>{jobs} jobs</Text>
+          </View>
         </View>
-      </View>
-      <View style={styles.ctaCircle}>
-        <AppArrowUpRightIcon size={16} color={COLORS.white} />
-      </View>
-    </TouchableOpacity>
+        <View style={styles.ctaCircle}>
+          <AppArrowUpRightIcon size={16} color={COLORS.white} />
+        </View>
+      </TouchableOpacity>
+    </Animated.View>
   );
 };
 
@@ -54,12 +65,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.white,
-    borderRadius: RADII.xl,
-    padding: SIZES.spacing12,
+    borderRadius: RADII.card,
+    padding: SPACING.md,
     borderWidth: 1,
     borderColor: COLORS.borderLight,
     gap: 12,
-    ...SHADOWS.small,
+    ...SHADOWS.soft,
   },
   info: {
     flex: 1,
@@ -70,12 +81,11 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   name: {
-    fontSize: SIZES.md,
+    ...TYPOGRAPHY.title,
     color: COLORS.textPrimary,
-    ...FONTS.bold,
   },
   profession: {
-    fontSize: SIZES.sm,
+    fontSize: 13,
     color: COLORS.primary,
     ...FONTS.semiBold,
     marginTop: 2,
@@ -101,15 +111,14 @@ const styles = StyleSheet.create({
     ...FONTS.bold,
   },
   jobsText: {
-    fontSize: SIZES.xs,
+    ...TYPOGRAPHY.caption,
     color: COLORS.textSecondary,
-    ...FONTS.medium,
   },
   ctaCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: COLORS.accent,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: COLORS.primary,
     justifyContent: 'center',
     alignItems: 'center',
   },

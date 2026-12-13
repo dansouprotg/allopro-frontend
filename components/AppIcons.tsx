@@ -4,6 +4,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 export interface IconProps {
   size?: number;
   color?: string;
+  filled?: boolean;
 }
 
 export const AppShieldIcon = ({ size = 20, color = '#3A6DF0' }: IconProps) => (
@@ -136,68 +137,112 @@ export const AppFilterIcon = ({ size = 20, color = '#FFFFFF' }: IconProps) => (
   </Svg>
 );
 
-export const AppBriefcaseIcon = ({ size = 22, color = '#3A6DF0' }: IconProps) => (
+export const AppBriefcaseIcon = ({ size = 22, color = '#3A6DF0', filled = false }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-    <Rect x={3} y={7} width={18} height={13} rx={2.5} stroke={color} strokeWidth={1.8} />
+    <Rect
+      x={3}
+      y={7}
+      width={18}
+      height={13}
+      rx={2.5}
+      fill={filled ? color : 'none'}
+      fillOpacity={filled ? 0.16 : 0}
+      stroke={color}
+      strokeWidth={filled ? 2 : 1.8}
+    />
     <Path d="M8 7V5C8 3.9 8.9 3 10 3H14C15.1 3 16 3.9 16 5V7" stroke={color} strokeWidth={1.8} />
     <Path d="M3 12H21" stroke={color} strokeWidth={1.6} />
   </Svg>
 );
 
-export const AppUserIcon = ({ size = 22, color = '#3A6DF0' }: IconProps) => (
+export const AppUserIcon = ({ size = 22, color = '#3A6DF0', filled = false }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-    <Circle cx={12} cy={8} r={4} stroke={color} strokeWidth={1.8} />
+    <Circle
+      cx={12}
+      cy={8}
+      r={4}
+      fill={filled ? color : 'none'}
+      fillOpacity={filled ? 0.2 : 0}
+      stroke={color}
+      strokeWidth={filled ? 2 : 1.8}
+    />
     <Path
       d="M5 20C5 16.7 8.1 14 12 14C15.9 14 19 16.7 19 20"
+      fill={filled ? color : 'none'}
+      fillOpacity={filled ? 0.16 : 0}
       stroke={color}
-      strokeWidth={1.8}
+      strokeWidth={filled ? 2 : 1.8}
       strokeLinecap="round"
     />
   </Svg>
 );
 
-export const AppHomeIcon = ({ size = 22, color = '#3A6DF0' }: IconProps) => (
+export const AppHomeIcon = ({ size = 22, color = '#3A6DF0', filled = false }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path
       d="M3 10.5L12 3L21 10.5V20C21 20.6 20.6 21 20 21H4C3.4 21 3 20.6 3 20V10.5Z"
+      fill={filled ? color : 'none'}
+      fillOpacity={filled ? 0.18 : 0}
       stroke={color}
-      strokeWidth={1.9}
+      strokeWidth={filled ? 2.1 : 1.9}
       strokeLinejoin="round"
     />
-    <Path d="M9.5 21V14.5H14.5V21" stroke={color} strokeWidth={1.9} />
+    <Path d="M9.5 21V14.5H14.5V21" stroke={color} strokeWidth={filled ? 2.1 : 1.9} />
   </Svg>
 );
 
-export const AppGridIcon = ({ size = 22, color = '#3A6DF0' }: IconProps) => (
+export const AppGridIcon = ({ size = 22, color = '#3A6DF0', filled = false }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-    <Rect x={3} y={3} width={7.5} height={7.5} rx={2} stroke={color} strokeWidth={1.9} />
-    <Rect x={13.5} y={3} width={7.5} height={7.5} rx={2} stroke={color} strokeWidth={1.9} />
-    <Rect x={3} y={13.5} width={7.5} height={7.5} rx={2} stroke={color} strokeWidth={1.9} />
-    <Rect x={13.5} y={13.5} width={7.5} height={7.5} rx={2} stroke={color} strokeWidth={1.9} />
+    <Rect x={3} y={3} width={7.5} height={7.5} rx={2} fill={filled ? color : 'none'} fillOpacity={filled ? 0.2 : 0} stroke={color} strokeWidth={1.9} />
+    <Rect x={13.5} y={3} width={7.5} height={7.5} rx={2} fill={filled ? color : 'none'} fillOpacity={filled ? 0.2 : 0} stroke={color} strokeWidth={1.9} />
+    <Rect x={3} y={13.5} width={7.5} height={7.5} rx={2} fill={filled ? color : 'none'} fillOpacity={filled ? 0.2 : 0} stroke={color} strokeWidth={1.9} />
+    <Rect x={13.5} y={13.5} width={7.5} height={7.5} rx={2} fill={filled ? color : 'none'} fillOpacity={filled ? 0.2 : 0} stroke={color} strokeWidth={1.9} />
   </Svg>
 );
 
-export const AppCalendarIcon = ({ size = 22, color = '#3A6DF0' }: IconProps) => (
+export const AppCalendarIcon = ({ size = 22, color = '#3A6DF0', filled = false }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-    <Rect x={3} y={5} width={18} height={16} rx={2.5} stroke={color} strokeWidth={1.9} />
+    <Rect
+      x={3}
+      y={5}
+      width={18}
+      height={16}
+      rx={2.5}
+      fill={filled ? color : 'none'}
+      fillOpacity={filled ? 0.16 : 0}
+      stroke={color}
+      strokeWidth={filled ? 2.1 : 1.9}
+    />
     <Path d="M8 3V6.5M16 3V6.5M3 10H21" stroke={color} strokeWidth={1.9} strokeLinecap="round" />
   </Svg>
 );
 
-export const AppChatIcon = ({ size = 22, color = '#3A6DF0' }: IconProps) => (
+export const AppChatIcon = ({ size = 22, color = '#3A6DF0', filled = false }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path
       d="M4 5.5C4 4.4 4.9 3.5 6 3.5H18C19.1 3.5 20 4.4 20 5.5V15.5C20 16.6 19.1 17.5 18 17.5H8L4 21V5.5Z"
+      fill={filled ? color : 'none'}
+      fillOpacity={filled ? 0.18 : 0}
       stroke={color}
-      strokeWidth={1.9}
+      strokeWidth={filled ? 2.1 : 1.9}
       strokeLinejoin="round"
     />
   </Svg>
 );
 
-export const AppWalletIcon = ({ size = 22, color = '#3A6DF0' }: IconProps) => (
+export const AppWalletIcon = ({ size = 22, color = '#3A6DF0', filled = false }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-    <Rect x={3} y={6} width={18} height={13} rx={2.5} stroke={color} strokeWidth={1.9} />
+    <Rect
+      x={3}
+      y={6}
+      width={18}
+      height={13}
+      rx={2.5}
+      fill={filled ? color : 'none'}
+      fillOpacity={filled ? 0.16 : 0}
+      stroke={color}
+      strokeWidth={filled ? 2.1 : 1.9}
+    />
     <Path d="M16 12.5H21" stroke={color} strokeWidth={2} strokeLinecap="round" />
     <Circle cx={16.5} cy={12.5} r={1.2} fill={color} />
   </Svg>
@@ -287,6 +332,24 @@ export const AppCheckIcon = ({ size = 18, color = '#10B981' }: IconProps) => (
 export const AppCloseIcon = ({ size = 18, color = '#94A3B8' }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path d="M6 6L18 18M18 6L6 18" stroke={color} strokeWidth={2} strokeLinecap="round" />
+  </Svg>
+);
+
+export const AppRefreshIcon = ({ size = 18, color = '#FFFFFF' }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M20 11C19.5 6.8 16 3.5 11.7 3.5C7.1 3.5 3.4 7.2 3.4 11.8C3.4 16.4 7.1 20.1 11.7 20.1C15 20.1 17.8 18.2 19.2 15.4"
+      stroke={color}
+      strokeWidth={2}
+      strokeLinecap="round"
+    />
+    <Path
+      d="M20 5.5V11H14.5"
+      stroke={color}
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
   </Svg>
 );
 

@@ -1,81 +1,84 @@
 import React from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
-import { COLORS, FONTS, RADII, SHADOWS, SIZES } from '../../constants/theme';
+import { StyleSheet, Text, View } from 'react-native';
+import { COLORS, RADII, SPACING, TYPOGRAPHY } from '../../constants/theme';
 import { Button } from './Button';
-
-const EMPTY_IMAGES = {
-  professionals: require('../../assets/illustrations/empty-professionals.png'),
-  bookings: require('../../assets/illustrations/empty-bookings.png'),
-  messages: require('../../assets/illustrations/empty-messages.png'),
-  notifications: require('../../assets/illustrations/empty-notifications.png'),
-};
+import { EmptyIllustration, EmptyVariant } from '../illustrations/EmptyIllustrations';
 
 interface EmptyStateProps {
-  variant: keyof typeof EMPTY_IMAGES;
+  variant: EmptyVariant | 'professionals';
   title: string;
   subtitle: string;
   ctaLabel?: string;
+  ctaVariant?: 'primary' | 'secondary' | 'outline';
   onCtaPress?: () => void;
+  compact?: boolean;
 }
 
+/**
+ * Open, borderless empty state over a soft tinted SVG backdrop (zero white card box).
+ */
 export const EmptyState = ({
   variant,
   title,
   subtitle,
   ctaLabel,
+  ctaVariant = 'primary',
   onCtaPress,
+  compact = false,
 }: EmptyStateProps) => {
+  const mappedVariant: EmptyVariant =
+    variant === 'professionals' ? 'providers' : variant;
+
   return (
-    <View style={styles.card}>
-      <View style={styles.imageBox}>
-        <Image source={EMPTY_IMAGES[variant]} style={styles.image} resizeMode="cover" />
-      </View>
-      <Text style={styles.title}>{title}</Text>
+    <View style={[styles.wrap, compact && styles.compactWrap]}>
+      <EmptyIllustration variant={mappedVariant} size={compact ? 116 : 156} />
+      <Text style={[styles.title, compact && styles.compactTitle]}>{title}</Text>
       <Text style={styles.subtitle}>{subtitle}</Text>
       {ctaLabel && onCtaPress ? (
-        <Button title={ctaLabel} onPress={onCtaPress} variant="primary" style={styles.btn} />
+        <Button
+          title={ctaLabel}
+          onPress={onCtaPress}
+          variant={ctaVariant}
+          style={styles.btn}
+        />
       ) : null}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: COLORS.white,
-    borderRadius: RADII.xl,
-    padding: SIZES.spacing24,
+  wrap: {
+    paddingVertical: SPACING.xxl,
+    paddingHorizontal: SPACING.lg,
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.borderLight,
-    ...SHADOWS.small,
+    justifyContent: 'center',
   },
-  imageBox: {
-    width: 168,
-    height: 136,
-    borderRadius: RADII.lg,
-    overflow: 'hidden',
+  compactWrap: {
+    paddingVertical: SPACING.lg,
+    paddingHorizontal: SPACING.md,
+    borderRadius: RADII.card,
     backgroundColor: COLORS.primaryUltraLight,
-    marginBottom: SIZES.spacing16,
-  },
-  image: {
-    width: '100%',
-    height: '100%',
   },
   title: {
-    fontSize: SIZES.xl,
+    ...TYPOGRAPHY.h2,
     color: COLORS.textPrimary,
-    ...FONTS.bold,
     textAlign: 'center',
+    marginTop: SPACING.md,
+  },
+  compactTitle: {
+    fontSize: 17,
+    lineHeight: 22,
   },
   subtitle: {
-    fontSize: SIZES.md,
+    ...TYPOGRAPHY.body,
+    fontSize: 14,
     color: COLORS.textSecondary,
     textAlign: 'center',
-    lineHeight: 20,
-    marginTop: SIZES.spacing8,
+    marginTop: SPACING.xs,
+    maxWidth: 300,
   },
   btn: {
-    marginTop: SIZES.spacing20,
+    marginTop: SPACING.lg,
     minWidth: 180,
   },
 });

@@ -14,20 +14,20 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import i18n from '../../utils/i18n';
 import { API_BASE_URL, API_ENDPOINTS, createApiUrl } from '../../services/api';
-import { COLORS, FONTS, GRADIENTS, RADII, SHADOWS, SIZES } from '../../constants/theme';
+import {
+  COLORS,
+  FONTS,
+  RADII,
+  SPACING,
+  getTabBarBottomPadding,
+} from '../../constants/theme';
 import { useAuth } from '../../store/authStore';
 import { RowListSkeleton } from '../../components/SkeletonLoader';
-import {
-  AppChatIcon,
-  AppCheckIcon,
-  AppClockIcon,
-  AppCloseIcon,
-  AppMapPinIcon,
-  AppQrIcon,
-} from '../../components/AppIcons';
-import { GradientBox } from '../../components/ui/GradientBox';
+import { AppCheckIcon, AppCloseIcon } from '../../components/AppIcons';
+import { ScreenHeader } from '../../components/ui/ScreenHeader';
+import { Sheet } from '../../components/ui/Sheet';
 import { Chip } from '../../components/ui/Chip';
-import { ActiveBookingCard } from '../../components/ui/ActiveBookingCard';
+import { BookingCard } from '../../components/ui/BookingCard';
 import { EmptyState } from '../../components/ui/EmptyState';
 
 const TABS = ['all', 'pending', 'confirmed', 'inProgress', 'completed'];
@@ -38,6 +38,7 @@ const BookingsScreen = ({ navigation }: any) => {
   const [activeTab, setActiveTab] = useState('all');
   const [refreshing, setRefreshing] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
   const [showScanner, setShowScanner] = useState(false);
   const [permission, requestPermission] = useCameraPermissions();
   const [scanned, setScanned] = useState(false);
@@ -47,18 +48,21 @@ const BookingsScreen = ({ navigation }: any) => {
   const [bookings, setBookings] = useState<any[]>([]);
 
   const fetchBookings = async () => {
+    setHasError(false);
     try {
       const response = await fetch(createApiUrl(API_ENDPOINTS.BOOKINGS), {
         headers: {
           Authorization: `Bearer ${token}`,
         },
       });
+      if (!response.ok) throw new Error('Failed to load bookings');
       const data = await response.json();
       if (data.bookings) {
         setBookings(data.bookings);
       }
     } catch (error) {
       console.error('Error fetching bookings:', error);
+      setHasError(true);
     } finally {
       setIsLoading(false);
       setRefreshing(false);
@@ -119,8 +123,7 @@ const BookingsScreen = ({ navigation }: any) => {
 
   const filteredBookings = bookings.filter((b) => {
     if (activeTab === 'all') return true;
-    const mappedStatus =
-      activeTab === 'inProgress' ? 'IN_PROGRESS' : activeTab.toUpperCase();
+    const mappedStatus = activeTab === 'inProgress' ? 'IN_PROGRESS' : activeTab.toUpperCase();
     return b.status === mappedStatus;
   });
 
@@ -129,47 +132,21 @@ const BookingsScreen = ({ navigation }: any) => {
     return i18n.t(`bookings.${tab}`);
   };
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'PENDING':
-        return COLORS.warning;
-      case 'CONFIRMED':
-        return COLORS.primary;
-      case 'IN_PROGRESS':
-        return COLORS.accent;
-      case 'COMPLETED':
-        return COLORS.success;
-      default:
-        return COLORS.textMuted;
-    }
-  };
+  const isVendor = user?.role === 'VENDOR';
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primaryNavy} />
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
 
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            colors={[COLORS.primary]}
-            tintColor={COLORS.white}
-          />
-        }
-      >
-        <GradientBox
-          colors={GRADIENTS.header}
-          style={[styles.headerGradient, { paddingTop: Math.max(insets.top + 14, 26) }]}
-        >
-          <Text style={styles.headerTitle}>{i18n.t('bookings.title')}</Text>
-          <Text style={styles.headerSub}>Track arrival, QR check-in, and history</Text>
-        </GradientBox>
+      <ScreenHeader
+        title={i18n.t('bookings.title')}
+        subtitle="Track arrival, QR check-in, and history"
+        badgeText={`${filteredBookings.length} total`}
+      />
 
-        <View style={styles.sheet}>
-          {/* Filter Chips */}
+      <Sheet noPadding style={styles.sheet}>
+        {/* Sticky Status Chips */}
+        <View style={styles.stickyTabsWrap}>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -184,129 +161,68 @@ const BookingsScreen = ({ navigation }: any) => {
               />
             ))}
           </ScrollView>
+        </View>
 
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[
+            styles.scrollList,
+            { paddingBottom: getTabBarBottomPadding(insets.bottom) },
+          ]}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={[COLORS.primary]}
+            />
+          }
+        >
           {isLoading ? (
-            <View style={{ paddingTop: 16 }}>
-              <RowListSkeleton count={4} />
-            </View>
+            <RowListSkeleton count={4} />
+          ) : hasError && bookings.length === 0 ? (
+            <EmptyState
+              variant="error"
+              title={i18n.t('common.error')}
+              subtitle={i18n.t('errors.networkError')}
+              ctaLabel={i18n.t('common.retry')}
+              onCtaPress={fetchBookings}
+            />
           ) : filteredBookings.length > 0 ? (
             <View style={styles.listStack}>
-              {filteredBookings.map((booking) => {
-                const isVendor = user?.role === 'VENDOR';
+              {filteredBookings.map((booking, index) => {
                 const displayName = isVendor
                   ? `${booking.client?.firstName || 'Client'} ${booking.client?.lastName || ''}`.trim()
-                  : `${booking.vendor?.firstName || 'Pro'} ${booking.vendor?.lastName || ''}`.trim();
-                const showTracker =
-                  booking.status === 'CONFIRMED' || booking.status === 'IN_PROGRESS';
+                  : `${booking.vendor?.firstName || 'Allo Rapido'} ${booking.vendor?.lastName || 'Pro'}`.trim();
 
                 return (
-                  <View key={booking.id} style={styles.bookingCard}>
-                    {showTracker ? (
-                      <View style={{ marginBottom: 12 }}>
-                        <ActiveBookingCard booking={booking} onPress={() => {}} />
-                      </View>
-                    ) : (
-                      <View style={styles.cardHeader}>
-                        <View style={{ flex: 1 }}>
-                          <Text style={styles.vendorName}>{displayName}</Text>
-                          <Text style={styles.serviceText}>
-                            Order #{String(booking.id).slice(-6)}
-                          </Text>
-                        </View>
-                        <View
-                          style={[
-                            styles.statusBadge,
-                            { backgroundColor: getStatusColor(booking.status) },
-                          ]}
-                        >
-                          <Text style={styles.statusText}>{booking.status}</Text>
-                        </View>
-                      </View>
-                    )}
-
-                    <View style={styles.detailsRow}>
-                      <View style={styles.detailItem}>
-                        <AppClockIcon size={15} color={COLORS.primary} />
-                        <Text style={styles.detailText}>
-                          {new Date(booking.createdAt).toLocaleDateString()}{' '}
-                          {new Date(booking.createdAt).toLocaleTimeString([], {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}
-                        </Text>
-                      </View>
-                      {booking.clientAddress ? (
-                        <View style={styles.detailItem}>
-                          <AppMapPinIcon size={15} color={COLORS.accent} />
-                          <Text style={styles.detailText} numberOfLines={1}>
-                            {booking.clientAddress}
-                          </Text>
-                        </View>
-                      ) : null}
-                    </View>
-
-                    <View style={styles.cardFooter}>
-                      <Text style={styles.priceText}>
-                        {booking.totalAmount?.toLocaleString() || '0'} CFA
-                      </Text>
-                      <View style={styles.actionButtons}>
-                        <TouchableOpacity
-                          style={styles.chatBtn}
-                          onPress={() =>
-                            navigation.navigate('Chat', {
-                              recipientName: displayName,
-                              recipientId: isVendor ? booking.clientId : booking.vendorId,
-                              bookingId: booking.id,
-                            })
-                          }
-                        >
-                          <AppChatIcon size={18} color={COLORS.primary} />
-                        </TouchableOpacity>
-
-                        {!isVendor && booking.status === 'CONFIRMED' && (
-                          <TouchableOpacity
-                            style={styles.scanBtn}
-                            onPress={() => handleScanPress(booking)}
-                          >
-                            <AppQrIcon size={17} color={COLORS.white} />
-                            <Text style={styles.scanBtnText}>Start Job</Text>
-                          </TouchableOpacity>
-                        )}
-
-                        {!isVendor && booking.status === 'IN_PROGRESS' && (
-                          <TouchableOpacity
-                            style={[styles.scanBtn, { backgroundColor: COLORS.success }]}
-                            onPress={() => handleScanPress(booking)}
-                          >
-                            <AppCheckIcon size={17} color={COLORS.white} />
-                            <Text style={styles.scanBtnText}>End Job</Text>
-                          </TouchableOpacity>
-                        )}
-                      </View>
-                    </View>
-                  </View>
+                  <BookingCard
+                    key={booking.id}
+                    booking={booking}
+                    isVendor={isVendor}
+                    index={index}
+                    onChatPress={() =>
+                      navigation.navigate('Chat', {
+                        recipientName: displayName,
+                        recipientId: isVendor ? booking.clientId : booking.vendorId,
+                        bookingId: booking.id,
+                      })
+                    }
+                    onScanPress={() => handleScanPress(booking)}
+                  />
                 );
               })}
             </View>
           ) : (
-            <View style={{ marginTop: 16 }}>
-              <EmptyState
-                variant="bookings"
-                title={i18n.t('bookings.noBookings')}
-                subtitle={i18n.t('bookings.noBookingsDesc')}
-                ctaLabel={
-                  user?.role === 'VENDOR' ? undefined : i18n.t('home.getStarted')
-                }
-                onCtaPress={
-                  user?.role === 'VENDOR'
-                    ? undefined
-                    : () => navigation.navigate('Services')
-                }
-              />
-            </View>
+            <EmptyState
+              variant="bookings"
+              title={i18n.t('bookings.noBookings')}
+              subtitle={i18n.t('bookings.noBookingsDesc')}
+              ctaLabel={isVendor ? undefined : i18n.t('home.getStarted')}
+              onCtaPress={isVendor ? undefined : () => navigation.navigate('Services')}
+            />
           )}
-        </View>
-      </ScrollView>
+        </ScrollView>
+      </Sheet>
 
       {/* Camera Modal */}
       <Modal
@@ -317,7 +233,11 @@ const BookingsScreen = ({ navigation }: any) => {
         <View style={styles.scannerContainer}>
           <View style={[styles.scannerHeader, { paddingTop: Math.max(insets.top + 12, 40) }]}>
             <Text style={styles.scannerTitle}>Scan Vendor QR</Text>
-            <TouchableOpacity onPress={() => setShowScanner(false)}>
+            <TouchableOpacity
+              onPress={() => setShowScanner(false)}
+              style={styles.scannerCloseBtn}
+              accessibilityLabel="Close scanner"
+            >
               <AppCloseIcon size={24} color={COLORS.white} />
             </TouchableOpacity>
           </View>
@@ -388,127 +308,25 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  scrollContent: {
-    paddingBottom: 116,
-  },
-  headerGradient: {
-    paddingHorizontal: SIZES.spacing20,
-    paddingBottom: 42,
-  },
-  headerTitle: {
-    fontSize: 28,
-    color: COLORS.white,
-    ...FONTS.extraBold,
-  },
-  headerSub: {
-    fontSize: SIZES.md,
-    color: 'rgba(255,255,255,0.84)',
-    marginTop: 4,
-  },
   sheet: {
-    marginTop: -24,
-    backgroundColor: COLORS.background,
-    borderTopLeftRadius: RADII.sheet,
-    borderTopRightRadius: RADII.sheet,
-    paddingHorizontal: SIZES.spacing20,
-    paddingTop: SIZES.spacing20,
+    flex: 1,
+    paddingTop: SPACING.lg,
+  },
+  stickyTabsWrap: {
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.borderLight,
+    paddingBottom: SPACING.md,
   },
   tabsScroll: {
+    paddingHorizontal: SPACING.screenPadding,
     gap: 8,
-    paddingBottom: SIZES.spacing12,
+  },
+  scrollList: {
+    paddingHorizontal: SPACING.screenPadding,
+    paddingTop: SPACING.lg,
   },
   listStack: {
     gap: 14,
-    marginTop: 8,
-  },
-  bookingCard: {
-    backgroundColor: COLORS.white,
-    borderRadius: RADII.xl,
-    padding: SIZES.spacing16,
-    borderWidth: 1,
-    borderColor: COLORS.borderLight,
-    ...SHADOWS.small,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 12,
-    gap: 8,
-  },
-  vendorName: {
-    fontSize: SIZES.base,
-    color: COLORS.textPrimary,
-    ...FONTS.bold,
-  },
-  serviceText: {
-    fontSize: SIZES.sm,
-    color: COLORS.textSecondary,
-    marginTop: 2,
-  },
-  statusBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: RADII.pill,
-  },
-  statusText: {
-    fontSize: 10,
-    color: COLORS.white,
-    ...FONTS.bold,
-  },
-  detailsRow: {
-    gap: 6,
-    marginBottom: 14,
-  },
-  detailItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  detailText: {
-    fontSize: SIZES.sm,
-    color: COLORS.textSecondary,
-    flex: 1,
-  },
-  cardFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.borderLight,
-  },
-  priceText: {
-    fontSize: SIZES.lg,
-    color: COLORS.primaryDeep,
-    ...FONTS.extraBold,
-  },
-  actionButtons: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  chatBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: COLORS.primarySoft,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  scanBtn: {
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: 14,
-    borderRadius: RADII.pill,
-  },
-  scanBtnText: {
-    color: COLORS.white,
-    fontSize: SIZES.sm,
-    ...FONTS.bold,
   },
   scannerContainer: {
     flex: 1,
@@ -520,12 +338,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 20,
     paddingBottom: 16,
-    backgroundColor: 'rgba(0,0,0,0.75)',
+    backgroundColor: 'rgba(0,0,0,0.78)',
   },
   scannerTitle: {
     color: COLORS.white,
-    fontSize: SIZES.lg,
+    fontSize: 18,
     ...FONTS.bold,
+  },
+  scannerCloseBtn: {
+    width: 44,
+    height: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   permissionText: {
     color: COLORS.white,
@@ -597,7 +421,7 @@ const styles = StyleSheet.create({
   scannerHint: {
     color: COLORS.white,
     textAlign: 'center',
-    fontSize: SIZES.md,
+    fontSize: 14,
   },
   successOverlay: {
     flex: 1,
@@ -608,7 +432,7 @@ const styles = StyleSheet.create({
   },
   successContent: {
     backgroundColor: COLORS.white,
-    borderRadius: RADII.xl,
+    borderRadius: RADII.card,
     padding: 24,
     alignItems: 'center',
     width: '100%',
@@ -623,12 +447,12 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   successTitle: {
-    fontSize: SIZES.xl,
+    fontSize: 20,
     color: COLORS.textPrimary,
     ...FONTS.bold,
   },
   successMsg: {
-    fontSize: SIZES.md,
+    fontSize: 14,
     color: COLORS.textSecondary,
     textAlign: 'center',
     marginTop: 8,

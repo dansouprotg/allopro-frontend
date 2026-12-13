@@ -1,8 +1,16 @@
-import React from 'react';
-import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useRef } from 'react';
+import { Animated, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { COLORS, FONTS, GRADIENTS, RADII, SHADOWS } from '../../constants/theme';
+import {
+  COLORS,
+  FONTS,
+  GRADIENTS,
+  RADII,
+  SHADOWS,
+  TAB_BAR_HEIGHT,
+} from '../../constants/theme';
+import { useReducedMotion } from '../../hooks/useMotion';
 import {
   AppBriefcaseIcon,
   AppCalendarIcon,
@@ -14,29 +22,88 @@ import {
 } from '../AppIcons';
 import { GradientBox } from './GradientBox';
 
-function getTabIcon(routeName: string, color: string, size: number) {
+function getTabIcon(routeName: string, color: string, size: number, filled: boolean) {
   switch (routeName) {
     case 'Home':
-      return <AppHomeIcon size={size} color={color} />;
+      return <AppHomeIcon size={size} color={color} filled={filled} />;
     case 'Services':
-      return <AppGridIcon size={size} color={color} />;
+      return <AppGridIcon size={size} color={color} filled={filled} />;
     case 'Bookings':
     case 'Calendar':
-      return <AppCalendarIcon size={size} color={color} />;
+      return <AppCalendarIcon size={size} color={color} filled={filled} />;
     case 'Messages':
-      return <AppChatIcon size={size} color={color} />;
+      return <AppChatIcon size={size} color={color} filled={filled} />;
     case 'Dashboard':
-      return <AppBriefcaseIcon size={size} color={color} />;
+      return <AppBriefcaseIcon size={size} color={color} filled={filled} />;
     case 'Earnings':
-      return <AppWalletIcon size={size} color={color} />;
+      return <AppWalletIcon size={size} color={color} filled={filled} />;
     case 'Profile':
     default:
-      return <AppUserIcon size={size} color={color} />;
+      return <AppUserIcon size={size} color={color} filled={filled} />;
   }
 }
 
+const TabSlotButton = ({
+  label,
+  routeName,
+  isFocused,
+  onPress,
+}: {
+  label: string;
+  routeName: string;
+  isFocused: boolean;
+  onPress: () => void;
+}) => {
+  const scale = useRef(new Animated.Value(1)).current;
+  const reduced = useReducedMotion();
+
+  const handlePress = () => {
+    if (!reduced) {
+      Animated.sequence([
+        Animated.timing(scale, { toValue: 0.9, duration: 80, useNativeDriver: true }),
+        Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 24, bounciness: 8 }),
+      ]).start();
+    }
+    onPress();
+  };
+
+  return (
+    <TouchableOpacity
+      onPress={handlePress}
+      activeOpacity={0.8}
+      style={styles.tabSlot}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
+      <Animated.View
+        style={[
+          styles.iconPill,
+          isFocused && styles.iconPillActive,
+          { transform: [{ scale }] },
+        ]}
+      >
+        {getTabIcon(
+          routeName,
+          isFocused ? COLORS.primaryDeep : COLORS.tabBarInactive,
+          20,
+          isFocused
+        )}
+      </Animated.View>
+      <Text
+        style={[
+          styles.label,
+          { color: isFocused ? COLORS.primaryDeep : COLORS.tabBarInactive },
+        ]}
+        numberOfLines={1}
+      >
+        {label}
+      </Text>
+    </TouchableOpacity>
+  );
+};
+
 /**
- * Qwash-style floating rounded bottom navigation bar with a raised circular center CTA tab (Reference A).
+ * Floating rounded bottom nav bar with consistent raised circular brand-red center button.
  */
 export const FloatingTabBar = ({
   state,
@@ -45,7 +112,9 @@ export const FloatingTabBar = ({
   centerRouteName,
 }: BottomTabBarProps & { centerRouteName: string }) => {
   const insets = useSafeAreaInsets();
-  const bottomOffset = Math.max(insets.bottom, Platform.OS === 'android' ? 12 : 16);
+  const bottomOffset = Math.max(insets.bottom, 12) + 4;
+  const centerScale = useRef(new Animated.Value(1)).current;
+  const reduced = useReducedMotion();
 
   return (
     <View style={[styles.wrapper, { bottom: bottomOffset }]} pointerEvents="box-none">
@@ -71,25 +140,37 @@ export const FloatingTabBar = ({
           };
 
           if (isCenter) {
+            const handleCenterPress = () => {
+              if (!reduced) {
+                Animated.sequence([
+                  Animated.timing(centerScale, { toValue: 0.92, duration: 80, useNativeDriver: true }),
+                  Animated.spring(centerScale, { toValue: 1, useNativeDriver: true, speed: 22, bounciness: 8 }),
+                ]).start();
+              }
+              onPress();
+            };
+
             return (
               <TouchableOpacity
                 key={route.key}
-                onPress={onPress}
-                activeOpacity={0.9}
+                onPress={handleCenterPress}
+                activeOpacity={0.92}
                 style={styles.centerSlot}
                 accessibilityRole="button"
                 accessibilityLabel={label}
               >
-                <View style={styles.centerOuterRing}>
-                  <GradientBox
-                    colors={isFocused ? GRADIENTS.cta : GRADIENTS.header}
-                    style={styles.centerButton}
-                  >
-                    {getTabIcon(route.name, COLORS.white, 24)}
+                <Animated.View
+                  style={[styles.centerOuterRing, { transform: [{ scale: centerScale }] }]}
+                >
+                  <GradientBox colors={GRADIENTS.cta} style={styles.centerButton}>
+                    {getTabIcon(route.name, COLORS.white, 24, true)}
                   </GradientBox>
-                </View>
+                </Animated.View>
                 <Text
-                  style={[styles.label, { color: isFocused ? COLORS.accent : COLORS.primaryDeep }]}
+                  style={[
+                    styles.centerLabel,
+                    { color: isFocused ? COLORS.accentDark : COLORS.textSecondary },
+                  ]}
                   numberOfLines={1}
                 >
                   {label}
@@ -99,31 +180,13 @@ export const FloatingTabBar = ({
           }
 
           return (
-            <TouchableOpacity
+            <TabSlotButton
               key={route.key}
+              label={label}
+              routeName={route.name}
+              isFocused={isFocused}
               onPress={onPress}
-              activeOpacity={0.75}
-              style={styles.tabSlot}
-              accessibilityRole="button"
-              accessibilityLabel={label}
-            >
-              <View style={[styles.iconPill, isFocused && styles.iconPillActive]}>
-                {getTabIcon(
-                  route.name,
-                  isFocused ? COLORS.primaryDeep : COLORS.tabBarInactive,
-                  20
-                )}
-              </View>
-              <Text
-                style={[
-                  styles.label,
-                  { color: isFocused ? COLORS.primaryDeep : COLORS.tabBarInactive },
-                ]}
-                numberOfLines={1}
-              >
-                {label}
-              </Text>
-            </TouchableOpacity>
+            />
           );
         })}
       </View>
@@ -140,16 +203,16 @@ const styles = StyleSheet.create({
   },
   bar: {
     width: '100%',
-    height: 70,
+    height: TAB_BAR_HEIGHT,
     backgroundColor: COLORS.white,
-    borderRadius: 28,
+    borderRadius: RADII.nav,
     borderWidth: 1,
     borderColor: COLORS.borderLight,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
-    paddingHorizontal: 8,
-    ...SHADOWS.large,
+    paddingHorizontal: 6,
+    ...SHADOWS.float,
   },
   tabSlot: {
     flex: 1,
@@ -158,7 +221,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   iconPill: {
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingVertical: 5,
     borderRadius: RADII.pill,
   },
@@ -169,26 +232,33 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'flex-end',
-    marginTop: -26,
+    marginTop: -22,
     paddingBottom: 6,
   },
   centerOuterRing: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     backgroundColor: COLORS.white,
     padding: 4,
-    ...SHADOWS.medium,
+    borderWidth: 2,
+    borderColor: 'rgba(229, 77, 75, 0.2)',
+    ...SHADOWS.float,
   },
   centerButton: {
     flex: 1,
-    borderRadius: 26,
+    borderRadius: 28,
     justifyContent: 'center',
     alignItems: 'center',
   },
   label: {
-    fontSize: 10,
+    fontSize: 10.5,
     marginTop: 2,
+    ...FONTS.bold,
+  },
+  centerLabel: {
+    fontSize: 10.5,
+    marginTop: 3,
     ...FONTS.bold,
   },
 });

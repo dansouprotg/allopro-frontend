@@ -1,21 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import {
-  RefreshControl,
-  ScrollView,
-  StatusBar,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { RefreshControl, ScrollView, StatusBar, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import i18n from '../utils/i18n';
-import { COLORS, FONTS, GRADIENTS, RADII, SHADOWS, SIZES } from '../constants/theme';
+import { COLORS, SPACING, getTabBarBottomPadding } from '../constants/theme';
 import { API_ENDPOINTS, createApiUrl } from '../services/api';
 import { RowListSkeleton } from '../components/SkeletonLoader';
-import { AppCloseIcon, AppSearchIcon } from '../components/AppIcons';
-import { GradientBox } from '../components/ui/GradientBox';
+import { ScreenHeader } from '../components/ui/ScreenHeader';
+import { Sheet } from '../components/ui/Sheet';
+import { SearchBar } from '../components/ui/SearchBar';
+import { SectionHeader } from '../components/ui/SectionHeader';
 import { ServiceCard } from '../components/ui/ServiceCard';
 import { ProviderCard } from '../components/ui/ProviderCard';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -55,17 +48,21 @@ const ServicesScreen = ({ navigation }: any) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [vendors, setVendors] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const fetchData = async () => {
+    setHasError(false);
     try {
       const response = await fetch(createApiUrl(API_ENDPOINTS.VENDORS));
+      if (!response.ok) throw new Error('Failed to load');
       const data = await response.json();
       if (data.vendors) {
         setVendors(data.vendors);
       }
     } catch (error) {
       console.log('Error fetching data:', error);
+      setHasError(true);
     } finally {
       setIsLoading(false);
       setRefreshing(false);
@@ -89,11 +86,11 @@ const ServicesScreen = ({ navigation }: any) => {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primaryNavy} />
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={{ paddingBottom: getTabBarBottomPadding(insets.bottom) }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -103,41 +100,26 @@ const ServicesScreen = ({ navigation }: any) => {
           />
         }
       >
-        <GradientBox
-          colors={GRADIENTS.header}
-          style={[styles.headerGradient, { paddingTop: Math.max(insets.top + 14, 26) }]}
-        >
-          <Text style={styles.headerTitle}>{i18n.t('services.title')}</Text>
-          <Text style={styles.headerSub}>{i18n.t('home.whatService')}</Text>
-        </GradientBox>
+        <ScreenHeader
+          hasSearchOverlap
+          title={i18n.t('services.allServices')}
+          subtitle={i18n.t('home.whatService')}
+          badgeText="12 trades"
+        />
 
-        <View style={styles.sheet}>
-          {/* Search Bar */}
-          <View style={styles.searchPill}>
-            <AppSearchIcon size={18} color={COLORS.textMuted} />
-            <TextInput
-              style={styles.searchInput}
-              placeholder={i18n.t('services.searchPlaceholder')}
-              placeholderTextColor={COLORS.textMuted}
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-            />
-            {searchQuery.length > 0 ? (
-              <TouchableOpacity
-                onPress={() => setSearchQuery('')}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              >
-                <AppCloseIcon size={16} color={COLORS.textMuted} />
-              </TouchableOpacity>
-            ) : null}
-          </View>
+        <Sheet>
+          <SearchBar
+            overlap
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder={i18n.t('services.searchPlaceholder')}
+          />
 
-          {/* Rich 2-Column Service Grid */}
           <View style={styles.section}>
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>{i18n.t('services.allServices')}</Text>
-              <Text style={styles.countText}>{filteredCategories.length} trades</Text>
-            </View>
+            <SectionHeader
+              title={i18n.t('services.title')}
+              actionLabel={`${filteredCategories.length} trades`}
+            />
 
             {filteredCategories.length > 0 ? (
               <View style={styles.grid}>
@@ -164,23 +146,29 @@ const ServicesScreen = ({ navigation }: any) => {
               </View>
             ) : (
               <EmptyState
-                variant="professionals"
+                variant="search"
                 title="No matching service"
-                subtitle="Try clearing your search to explore all 12 home service categories."
+                subtitle="Try clearing your search to view all 12 home service categories."
                 ctaLabel="Show All Services"
                 onCtaPress={() => setSearchQuery('')}
               />
             )}
           </View>
 
-          {/* Top Providers Section */}
           <View style={styles.section}>
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>{i18n.t('home.topProviders')}</Text>
-            </View>
+            <SectionHeader title={i18n.t('home.topProviders')} />
 
             {isLoading ? (
               <RowListSkeleton count={3} />
+            ) : hasError && vendors.length === 0 ? (
+              <EmptyState
+                compact
+                variant="error"
+                title={i18n.t('common.error')}
+                subtitle={i18n.t('errors.networkError')}
+                ctaLabel={i18n.t('common.retry')}
+                onCtaPress={fetchData}
+              />
             ) : vendors.length > 0 ? (
               <View style={styles.providersStack}>
                 {vendors.map((vendor, index) => (
@@ -195,13 +183,14 @@ const ServicesScreen = ({ navigation }: any) => {
               </View>
             ) : (
               <EmptyState
-                variant="professionals"
+                compact
+                variant="providers"
                 title="No registered professionals found"
-                subtitle="Verified Allo Rapido tradespeople will show up here shortly."
+                subtitle="Verified Allo Rapido tradespeople will appear here shortly."
               />
             )}
           </View>
-        </View>
+        </Sheet>
       </ScrollView>
     </View>
   );
@@ -212,68 +201,8 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  scrollContent: {
-    paddingBottom: 114,
-  },
-  headerGradient: {
-    paddingHorizontal: SIZES.spacing20,
-    paddingBottom: 42,
-  },
-  headerTitle: {
-    fontSize: 28,
-    color: COLORS.white,
-    ...FONTS.extraBold,
-    letterSpacing: -0.4,
-  },
-  headerSub: {
-    fontSize: SIZES.md,
-    color: 'rgba(255,255,255,0.84)',
-    marginTop: 4,
-  },
-  sheet: {
-    marginTop: -24,
-    backgroundColor: COLORS.background,
-    borderTopLeftRadius: RADII.sheet,
-    borderTopRightRadius: RADII.sheet,
-    paddingHorizontal: SIZES.spacing20,
-    paddingTop: SIZES.spacing20,
-  },
-  searchPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.backgroundSecondary,
-    borderRadius: RADII.pill,
-    paddingHorizontal: SIZES.spacing16,
-    minHeight: 50,
-    borderWidth: 1,
-    borderColor: COLORS.borderLight,
-    ...SHADOWS.small,
-  },
-  searchInput: {
-    flex: 1,
-    marginLeft: 10,
-    fontSize: SIZES.md,
-    color: COLORS.textPrimary,
-    ...FONTS.medium,
-  },
   section: {
-    marginTop: SIZES.spacing24,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: SIZES.spacing12,
-  },
-  sectionTitle: {
-    fontSize: SIZES.lg,
-    color: COLORS.textPrimary,
-    ...FONTS.extraBold,
-  },
-  countText: {
-    fontSize: SIZES.sm,
-    color: COLORS.primary,
-    ...FONTS.bold,
+    marginTop: SPACING.lg,
   },
   grid: {
     flexDirection: 'row',

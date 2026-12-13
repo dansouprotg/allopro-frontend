@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Animated, StyleSheet, ScrollView } from 'react-native';
-import { COLORS, SIZES } from '../constants/theme';
+import { COLORS, RADII } from '../constants/theme';
 
 export const SkeletonItem = ({ width, height, borderRadius = 8, style }: any) => {
   const pulse = useRef(new Animated.Value(0.3)).current;
@@ -32,7 +32,7 @@ export const SkeletonItem = ({ width, height, borderRadius = 8, style }: any) =>
           width,
           height,
           borderRadius,
-          backgroundColor: '#E1E9EE',
+          backgroundColor: COLORS.primarySoft,
           opacity: pulse,
         },
         style,
@@ -43,24 +43,23 @@ export const SkeletonItem = ({ width, height, borderRadius = 8, style }: any) =>
 
 export const CardSkeleton = () => (
   <View style={styles.card}>
-    <SkeletonItem width="100%" height={100} borderRadius={8} />
+    <SkeletonItem width="100%" height={116} borderRadius={16} />
     <View style={styles.cardInfo}>
-      <SkeletonItem width="80%" height={16} borderRadius={4} style={{ marginBottom: 6 }} />
-      <SkeletonItem width="50%" height={12} borderRadius={4} style={{ marginBottom: 8 }} />
-      <SkeletonItem width="30%" height={12} borderRadius={4} />
+      <SkeletonItem width="78%" height={15} borderRadius={6} style={{ marginBottom: 6 }} />
+      <SkeletonItem width="48%" height={12} borderRadius={6} />
     </View>
   </View>
 );
 
 export const RowSkeleton = () => (
   <View style={styles.row}>
-    <SkeletonItem width={50} height={50} borderRadius={25} style={{ marginRight: 12 }} />
+    <SkeletonItem width={54} height={54} borderRadius={27} style={{ marginRight: 12 }} />
     <View style={{ flex: 1 }}>
-      <SkeletonItem width="60%" height={16} borderRadius={4} style={{ marginBottom: 6 }} />
-      <SkeletonItem width="40%" height={12} borderRadius={4} style={{ marginBottom: 6 }} />
-      <SkeletonItem width="30%" height={10} borderRadius={4} />
+      <SkeletonItem width="62%" height={15} borderRadius={6} style={{ marginBottom: 8 }} />
+      <SkeletonItem width="42%" height={12} borderRadius={6} style={{ marginBottom: 6 }} />
+      <SkeletonItem width="28%" height={10} borderRadius={6} />
     </View>
-    <SkeletonItem width={60} height={28} borderRadius={14} />
+    <SkeletonItem width={40} height={40} borderRadius={20} />
   </View>
 );
 
@@ -97,34 +96,33 @@ export const RowListSkeleton = ({ count = 3 }: { count?: number }) => (
 
 const styles = StyleSheet.create({
   card: {
-    width: 160,
+    width: 168,
     backgroundColor: COLORS.white,
-    borderRadius: 8,
+    borderRadius: RADII.card,
     borderWidth: 1,
-    borderColor: '#ECECEC',
-    padding: 8,
+    borderColor: COLORS.borderLight,
+    padding: 10,
     marginRight: 12,
   },
   cardInfo: {
-    paddingTop: 8,
+    paddingTop: 10,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.white,
-    borderRadius: 8,
-    padding: 12,
+    borderRadius: RADII.card,
+    padding: 14,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#ECECEC',
+    borderColor: COLORS.borderLight,
   },
   category: {
     alignItems: 'center',
-    width: 76,
-    marginRight: 8,
+    width: 96,
+    marginRight: 12,
   },
   horizontalList: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingVertical: 6,
   },
 });

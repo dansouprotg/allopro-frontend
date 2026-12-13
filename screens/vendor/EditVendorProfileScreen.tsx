@@ -1,32 +1,44 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  View,
+  ActivityIndicator,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  StyleSheet,
-  ScrollView,
-  Image,
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
+  View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
-import { Camera, X, Plus, Save, Briefcase, Clock, Phone, Info, Star } from 'lucide-react-native';
+import { Briefcase, Camera, Clock, Info, Phone, Star, X } from 'lucide-react-native';
 import Toast from 'react-native-toast-message';
-import { COLORS, SIZES, SHADOWS, FONTS } from '../../constants/theme';
+import {
+  COLORS,
+  FONTS,
+  RADII,
+  SHADOWS,
+  SPACING,
+  TYPOGRAPHY,
+} from '../../constants/theme';
 import { useAuth } from '../../store/authStore';
 import { API_BASE_URL, API_ENDPOINTS, createApiUrl } from '../../services/api';
 import { uploadToCloudinary } from '../../services/cloudinaryService';
-import i18n from '../../utils/i18n';
 import { SkeletonItem } from '../../components/SkeletonLoader';
+import { ScreenHeader } from '../../components/ui/ScreenHeader';
+import { Sheet } from '../../components/ui/Sheet';
+import { Chip } from '../../components/ui/Chip';
+import { Button } from '../../components/ui/Button';
 
 const EditVendorProfileScreen = ({ navigation }: any) => {
-  const { user, token } = useAuth();
+  const { token } = useAuth();
+  const insets = useSafeAreaInsets();
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  
+
   const [formData, setFormData] = useState({
     profession: '',
     description: '',
@@ -49,7 +61,7 @@ const EditVendorProfileScreen = ({ navigation }: any) => {
     try {
       const response = await fetch(`${API_BASE_URL}/api/users/profile`, {
         headers: {
-          'Authorization': `Bearer ${token}`,
+          Authorization: `Bearer ${token}`,
         },
       });
       const data = await response.json();
@@ -103,7 +115,7 @@ const EditVendorProfileScreen = ({ navigation }: any) => {
       try {
         setIsSaving(true);
         const cloudinaryUrl = await uploadToCloudinary(uri);
-        setFormData(prev => ({
+        setFormData((prev) => ({
           ...prev,
           images: [...prev.images, cloudinaryUrl],
         }));
@@ -117,19 +129,18 @@ const EditVendorProfileScreen = ({ navigation }: any) => {
   };
 
   const removeImage = (index: number) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
       images: prev.images.filter((_, i) => i !== index),
     }));
   };
 
   const toggleSpecialty = (name: string) => {
-    setFormData(prev => {
+    setFormData((prev) => {
       if (prev.specialties.includes(name)) {
-        return { ...prev, specialties: prev.specialties.filter(s => s !== name) };
-      } else {
-        return { ...prev, specialties: [...prev.specialties, name] };
+        return { ...prev, specialties: prev.specialties.filter((s) => s !== name) };
       }
+      return { ...prev, specialties: [...prev.specialties, name] };
     });
   };
 
@@ -140,13 +151,17 @@ const EditVendorProfileScreen = ({ navigation }: any) => {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify(formData),
       });
 
       if (response.ok) {
-        Toast.show({ type: 'success', text1: 'Success', text2: 'Profile updated successfully' });
+        Toast.show({
+          type: 'success',
+          text1: 'Success',
+          text2: 'Profile updated successfully',
+        });
         navigation.goBack();
       } else {
         throw new Error('Update failed');
@@ -159,326 +174,295 @@ const EditVendorProfileScreen = ({ navigation }: any) => {
     }
   };
 
-  if (isLoading) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-            <X size={24} color={COLORS.textPrimary} />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Edit Vendor Profile</Text>
-          <View style={{ width: 40 }} />
-        </View>
-        <ScrollView contentContainerStyle={styles.scrollContent}>
-          {/* Images Section */}
-          <View style={styles.section}>
-            <SkeletonItem width={120} height={16} borderRadius={4} style={{ marginBottom: 12 }} />
-            <View style={{ flexDirection: 'row', gap: 12 }}>
-              <SkeletonItem width={100} height={100} borderRadius={8} />
-              <SkeletonItem width={100} height={100} borderRadius={8} />
-            </View>
-          </View>
-          {/* Details Section */}
-          <View style={styles.section}>
-            <SkeletonItem width={120} height={16} borderRadius={4} style={{ marginBottom: 12 }} />
-            <SkeletonItem width="100%" height={48} borderRadius={8} style={{ marginBottom: 16 }} />
-            <SkeletonItem width="100%" height={48} borderRadius={8} style={{ marginBottom: 16 }} />
-            <SkeletonItem width="100%" height={100} borderRadius={8} />
-          </View>
-        </ScrollView>
-      </SafeAreaView>
-    );
-  }
-
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={{ flex: 1 }}
       >
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-            <X size={24} color={COLORS.textPrimary} />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Edit Vendor Profile</Text>
-          <TouchableOpacity onPress={handleSave} disabled={isSaving}>
-            {isSaving ? (
-              <ActivityIndicator size="small" color={COLORS.primary} />
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 20) + 16 }}
+        >
+          <ScreenHeader
+            onBack={() => navigation.goBack()}
+            title="Business Profile"
+            subtitle="Showcase your trade and specialties"
+            rightSlot={
+              <TouchableOpacity
+                onPress={handleSave}
+                disabled={isSaving}
+                style={styles.savePill}
+              >
+                {isSaving ? (
+                  <ActivityIndicator size="small" color={COLORS.white} />
+                ) : (
+                  <Text style={styles.saveText}>Save</Text>
+                )}
+              </TouchableOpacity>
+            }
+          />
+
+          <Sheet>
+            {isLoading ? (
+              <View style={{ gap: 16 }}>
+                <SkeletonItem width={140} height={16} borderRadius={6} />
+                <SkeletonItem width="100%" height={100} borderRadius={RADII.card} />
+                <SkeletonItem width="100%" height={52} borderRadius={RADII.input} />
+                <SkeletonItem width="100%" height={52} borderRadius={RADII.input} />
+              </View>
             ) : (
-              <Text style={styles.saveText}>Save</Text>
+              <>
+                <View style={styles.card}>
+                  <Text style={styles.sectionTitle}>Service Images (Up to 5)</Text>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                    {formData.images.map((img, index) => (
+                      <View key={index} style={styles.imageWrapper}>
+                        <Image source={{ uri: img }} style={styles.image} />
+                        <TouchableOpacity
+                          style={styles.removeBadge}
+                          onPress={() => removeImage(index)}
+                        >
+                          <X size={12} color={COLORS.white} />
+                        </TouchableOpacity>
+                      </View>
+                    ))}
+                    {formData.images.length < 5 ? (
+                      <TouchableOpacity style={styles.addImageButton} onPress={handlePickImage}>
+                        <Camera size={24} color={COLORS.primary} />
+                        <Text style={styles.addImageText}>Add</Text>
+                      </TouchableOpacity>
+                    ) : null}
+                  </ScrollView>
+                </View>
+
+                <View style={styles.card}>
+                  <Text style={styles.sectionTitle}>Business Details</Text>
+
+                  <View style={styles.inputGroup}>
+                    <Text style={styles.label}>Profession / Title</Text>
+                    <View style={styles.inputWrapper}>
+                      <Briefcase size={18} color={COLORS.primary} style={styles.inputIcon} />
+                      <TextInput
+                        style={styles.input}
+                        value={formData.profession}
+                        onChangeText={(t) => setFormData((p) => ({ ...p, profession: t }))}
+                        placeholder="e.g. Master Plumber"
+                        placeholderTextColor={COLORS.textMuted}
+                      />
+                    </View>
+                  </View>
+
+                  <View style={styles.inputGroup}>
+                    <Text style={styles.label}>Business Phone</Text>
+                    <View style={styles.inputWrapper}>
+                      <Phone size={18} color={COLORS.primary} style={styles.inputIcon} />
+                      <TextInput
+                        style={styles.input}
+                        value={formData.businessPhone}
+                        onChangeText={(t) => setFormData((p) => ({ ...p, businessPhone: t }))}
+                        placeholder="Business contact number"
+                        placeholderTextColor={COLORS.textMuted}
+                        keyboardType="phone-pad"
+                      />
+                    </View>
+                  </View>
+
+                  <View style={styles.row}>
+                    <View style={[styles.inputGroup, { flex: 1 }]}>
+                      <Text style={styles.label}>Experience (Yrs)</Text>
+                      <View style={styles.inputWrapper}>
+                        <Star size={18} color={COLORS.accent} style={styles.inputIcon} />
+                        <TextInput
+                          style={styles.input}
+                          value={formData.yearsOfExperience}
+                          onChangeText={(t) =>
+                            setFormData((p) => ({ ...p, yearsOfExperience: t }))
+                          }
+                          placeholder="5"
+                          placeholderTextColor={COLORS.textMuted}
+                          keyboardType="numeric"
+                        />
+                      </View>
+                    </View>
+                    <View style={[styles.inputGroup, { flex: 1.4 }]}>
+                      <Text style={styles.label}>Work Hours</Text>
+                      <View style={styles.inputWrapper}>
+                        <Clock size={18} color={COLORS.primary} style={styles.inputIcon} />
+                        <TextInput
+                          style={styles.input}
+                          value={formData.workHours}
+                          onChangeText={(t) => setFormData((p) => ({ ...p, workHours: t }))}
+                          placeholder="8am - 6pm"
+                          placeholderTextColor={COLORS.textMuted}
+                        />
+                      </View>
+                    </View>
+                  </View>
+
+                  <View style={[styles.inputGroup, { marginBottom: 0 }]}>
+                    <Text style={styles.label}>About Your Service</Text>
+                    <View
+                      style={[
+                        styles.inputWrapper,
+                        { alignItems: 'flex-start', minHeight: 100 },
+                      ]}
+                    >
+                      <Info
+                        size={18}
+                        color={COLORS.primary}
+                        style={[styles.inputIcon, { marginTop: 14 }]}
+                      />
+                      <TextInput
+                        style={[styles.input, { height: 96, textAlignVertical: 'top' }]}
+                        value={formData.description}
+                        onChangeText={(t) => setFormData((p) => ({ ...p, description: t }))}
+                        placeholder="Describe what you do..."
+                        placeholderTextColor={COLORS.textMuted}
+                        multiline
+                      />
+                    </View>
+                  </View>
+                </View>
+
+                <View style={styles.card}>
+                  <Text style={styles.sectionTitle}>Specialties</Text>
+                  <View style={styles.chipContainer}>
+                    {availableServices.map((service) => (
+                      <Chip
+                        key={service.id}
+                        label={service.name}
+                        active={formData.specialties.includes(service.name)}
+                        onPress={() => toggleSpecialty(service.name)}
+                      />
+                    ))}
+                  </View>
+                </View>
+
+                <Button
+                  title="Save Business Profile"
+                  variant="primary"
+                  loading={isSaving}
+                  onPress={handleSave}
+                />
+              </>
             )}
-          </TouchableOpacity>
-        </View>
-
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-          {/* Images Section */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Service Images (Up to 5)</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.imagesContainer}>
-              {formData.images.map((img, index) => (
-                <View key={index} style={styles.imageWrapper}>
-                  <Image source={{ uri: img }} style={styles.image} />
-                  <TouchableOpacity style={styles.removeBadge} onPress={() => removeImage(index)}>
-                    <X size={12} color={COLORS.white} />
-                  </TouchableOpacity>
-                </View>
-              ))}
-              {formData.images.length < 5 && (
-                <TouchableOpacity style={styles.addImageButton} onPress={handlePickImage}>
-                  <Camera size={24} color={COLORS.textMuted} />
-                  <Text style={styles.addImageText}>Add</Text>
-                </TouchableOpacity>
-              )}
-            </ScrollView>
-          </View>
-
-          {/* Basic Info */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Business Details</Text>
-            
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Profession / Title</Text>
-              <View style={styles.inputWrapper}>
-                <Briefcase size={18} color={COLORS.textMuted} style={styles.inputIcon} />
-                <TextInput
-                  style={styles.input}
-                  value={formData.profession}
-                  onChangeText={(t) => setFormData(p => ({ ...p, profession: t }))}
-                  placeholder="e.g. Master Plumber"
-                />
-              </View>
-            </View>
-
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Business Phone</Text>
-              <View style={styles.inputWrapper}>
-                <Phone size={18} color={COLORS.textMuted} style={styles.inputIcon} />
-                <TextInput
-                  style={styles.input}
-                  value={formData.businessPhone}
-                  onChangeText={(t) => setFormData(p => ({ ...p, businessPhone: t }))}
-                  placeholder="Business contact number"
-                  keyboardType="phone-pad"
-                />
-              </View>
-            </View>
-
-            <View style={styles.row}>
-              <View style={[styles.inputGroup, { flex: 1, marginRight: 10 }]}>
-                <Text style={styles.label}>Experience (Years)</Text>
-                <View style={styles.inputWrapper}>
-                  <Star size={18} color={COLORS.textMuted} style={styles.inputIcon} />
-                  <TextInput
-                    style={styles.input}
-                    value={formData.yearsOfExperience}
-                    onChangeText={(t) => setFormData(p => ({ ...p, yearsOfExperience: t }))}
-                    placeholder="e.g. 5"
-                    keyboardType="numeric"
-                  />
-                </View>
-              </View>
-              <View style={[styles.inputGroup, { flex: 1.5 }]}>
-                <Text style={styles.label}>Work Hours</Text>
-                <View style={styles.inputWrapper}>
-                  <Clock size={18} color={COLORS.textMuted} style={styles.inputIcon} />
-                  <TextInput
-                    style={styles.input}
-                    value={formData.workHours}
-                    onChangeText={(t) => setFormData(p => ({ ...p, workHours: t }))}
-                    placeholder="e.g. 8am - 6pm"
-                  />
-                </View>
-              </View>
-            </View>
-
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>About Your Service</Text>
-              <View style={[styles.inputWrapper, { alignItems: 'flex-start', height: 100 }]}>
-                <Info size={18} color={COLORS.textMuted} style={[styles.inputIcon, { marginTop: 12 }]} />
-                <TextInput
-                  style={[styles.input, { height: 100, textAlignVertical: 'top' }]}
-                  value={formData.description}
-                  onChangeText={(t) => setFormData(p => ({ ...p, description: t }))}
-                  placeholder="Describe what you do..."
-                  multiline
-                />
-              </View>
-            </View>
-          </View>
-
-          {/* Specialties */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Specialties</Text>
-            <View style={styles.chipContainer}>
-              {availableServices.map((service) => (
-                <TouchableOpacity
-                  key={service.id}
-                  style={[
-                    styles.chip,
-                    formData.specialties.includes(service.name) && styles.activeChip
-                  ]}
-                  onPress={() => toggleSpecialty(service.name)}
-                >
-                  <Text style={[
-                    styles.chipText,
-                    formData.specialties.includes(service.name) && styles.activeChipText
-                  ]}>
-                    {service.name}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </View>
-
-          <View style={{ height: 40 }} />
+          </Sheet>
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.backgroundSecondary,
+    backgroundColor: COLORS.background,
   },
-  loadingContainer: {
-    flex: 1,
+  savePill: {
+    minHeight: 40,
+    paddingHorizontal: 16,
+    borderRadius: RADII.pill,
+    backgroundColor: COLORS.accent,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: SIZES.spacing20,
-    paddingVertical: SIZES.spacing16,
-    backgroundColor: COLORS.background,
-    ...SHADOWS.small,
-  },
-  headerTitle: {
-    fontSize: SIZES.lg,
-    ...FONTS.bold,
-    color: COLORS.textPrimary,
-  },
-  backButton: {
-    padding: 4,
-  },
   saveText: {
-    color: COLORS.primary,
+    color: COLORS.white,
     ...FONTS.bold,
-    fontSize: SIZES.base,
+    fontSize: 13.5,
   },
-  scrollContent: {
-    padding: SIZES.spacing20,
-  },
-  section: {
-    marginBottom: SIZES.spacing24,
+  card: {
+    backgroundColor: COLORS.white,
+    borderRadius: RADII.card,
+    padding: SPACING.lg,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    marginBottom: SPACING.lg,
+    ...SHADOWS.soft,
   },
   sectionTitle: {
-    fontSize: SIZES.base,
-    ...FONTS.bold,
+    ...TYPOGRAPHY.h2,
+    fontSize: 17,
     color: COLORS.textPrimary,
-    marginBottom: SIZES.spacing12,
-  },
-  imagesContainer: {
-    flexDirection: 'row',
+    marginBottom: SPACING.md,
   },
   imageWrapper: {
-    width: 100,
-    height: 100,
-    borderRadius: SIZES.radiusMd,
-    marginRight: 12,
     position: 'relative',
+    marginRight: 10,
   },
   image: {
-    width: '100%',
-    height: '100%',
-    borderRadius: SIZES.radiusMd,
+    width: 96,
+    height: 96,
+    borderRadius: RADII.md,
   },
   removeBadge: {
     position: 'absolute',
-    top: -5,
-    right: -5,
-    backgroundColor: COLORS.error,
-    borderRadius: 10,
-    width: 20,
-    height: 20,
+    top: 6,
+    right: 6,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: COLORS.accent,
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 2,
-    borderColor: COLORS.white,
   },
   addImageButton: {
-    width: 100,
-    height: 100,
-    borderRadius: SIZES.radiusMd,
-    borderWidth: 1,
+    width: 96,
+    height: 96,
+    borderRadius: RADII.md,
+    backgroundColor: COLORS.primarySoft,
+    borderWidth: 1.5,
+    borderColor: COLORS.primaryLight,
     borderStyle: 'dashed',
-    borderColor: COLORS.textMuted,
-    backgroundColor: COLORS.backgroundGray,
     justifyContent: 'center',
     alignItems: 'center',
+    gap: 4,
   },
   addImageText: {
-    fontSize: SIZES.xs,
-    color: COLORS.textMuted,
-    marginTop: 4,
+    fontSize: 12,
+    color: COLORS.primaryDeep,
+    ...FONTS.bold,
   },
   inputGroup: {
-    marginBottom: SIZES.spacing16,
+    marginBottom: SPACING.md,
   },
   label: {
-    fontSize: SIZES.sm,
-    color: COLORS.textSecondary,
-    marginBottom: 6,
-    ...FONTS.medium,
+    ...TYPOGRAPHY.caption,
+    color: COLORS.textInk,
+    ...FONTS.bold,
+    marginBottom: SPACING.xs,
   },
   inputWrapper: {
+    minHeight: 50,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.backgroundSecondary,
+    borderRadius: RADII.input,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: SIZES.radiusMd,
-    paddingHorizontal: SIZES.spacing12,
+    paddingHorizontal: SPACING.md,
   },
   inputIcon: {
-    marginRight: SIZES.spacing10,
+    marginRight: SPACING.sm,
   },
   input: {
     flex: 1,
-    paddingVertical: SIZES.spacing12,
-    fontSize: SIZES.md,
+    ...TYPOGRAPHY.body,
     color: COLORS.textPrimary,
+    paddingVertical: 11,
   },
   row: {
     flexDirection: 'row',
+    gap: 10,
   },
   chipContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
-  },
-  chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: SIZES.radiusFull,
-    backgroundColor: COLORS.backgroundGray,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  activeChip: {
-    backgroundColor: COLORS.primarySoft,
-    borderColor: COLORS.primary,
-  },
-  chipText: {
-    fontSize: SIZES.xs,
-    color: COLORS.textSecondary,
-    ...FONTS.medium,
-  },
-  activeChipText: {
-    color: COLORS.primary,
   },
 });
 

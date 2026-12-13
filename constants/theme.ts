@@ -1,6 +1,8 @@
-// Allo Rapido Design System — Single Source of Truth (Blue, Red & Navy)
+import { Platform } from 'react-native';
+
+// Allo Rapido Mobile Design System v2 — Single Source of Truth
 export const COLORS = {
-  // Primary Cobalt Blue & Navy
+  // Brand Cobalt Blue & Navy
   primary: '#3A6DF0',
   primaryDeep: '#1D4ED8',
   primaryDark: '#1E40AF',
@@ -15,7 +17,7 @@ export const COLORS = {
   accentSoft: '#FEF1F1',
   accentLight: '#FFF6F5',
 
-  // Backgrounds & Sheets
+  // Surfaces & Sheets (Light mode only)
   background: '#FFFFFF',
   backgroundSecondary: '#F6F7FA',
   backgroundCard: '#FFFFFF',
@@ -34,7 +36,7 @@ export const COLORS = {
   borderLight: '#EEF2F7',
   borderFocus: '#3A6DF0',
 
-  // Status (derived from brand blue/red + standard semantic)
+  // Semantic Status
   success: '#10B981',
   successLight: '#D1FAE5',
   error: '#E54D4B',
@@ -47,15 +49,16 @@ export const COLORS = {
   // Misc
   white: '#FFFFFF',
   black: '#000000',
-  overlay: 'rgba(15, 23, 42, 0.45)',
-  shadow: 'rgba(15, 23, 42, 0.08)',
+  overlay: 'rgba(15, 23, 42, 0.48)',
+  shadow: 'rgba(23, 37, 84, 0.08)',
   tabBarInactive: '#94A3B8',
 };
 
 export const GRADIENTS = {
   header: ['#172554', '#1D4ED8', '#3A6DF0'] as const,
-  promo: ['#1D4ED8', '#3A6DF0'] as const,
+  promo: ['#172554', '#1D4ED8', '#3A6DF0'] as const,
   cta: ['#E54D4B', '#D43D3B'] as const,
+  bluePill: ['#1D4ED8', '#3A6DF0'] as const,
   softSurface: ['#F4F7FE', '#FFFFFF'] as const,
 };
 
@@ -67,31 +70,105 @@ export const FONTS = {
   extraBold: { fontWeight: '800' as const },
 };
 
+// Typography scale: display 32/36, h1 26/32, h2 20/26, body 15/22, caption 12/16
+export const TYPOGRAPHY = {
+  display: {
+    fontSize: 32,
+    lineHeight: 36,
+    letterSpacing: -0.7,
+    fontWeight: '800' as const,
+    ...(Platform.OS === 'android' ? { includeFontPadding: false } : {}),
+  },
+  h1: {
+    fontSize: 26,
+    lineHeight: 32,
+    letterSpacing: -0.5,
+    fontWeight: '800' as const,
+    ...(Platform.OS === 'android' ? { includeFontPadding: false } : {}),
+  },
+  h2: {
+    fontSize: 20,
+    lineHeight: 26,
+    letterSpacing: -0.3,
+    fontWeight: '800' as const,
+    ...(Platform.OS === 'android' ? { includeFontPadding: false } : {}),
+  },
+  title: {
+    fontSize: 16,
+    lineHeight: 22,
+    letterSpacing: -0.15,
+    fontWeight: '700' as const,
+    ...(Platform.OS === 'android' ? { includeFontPadding: false } : {}),
+  },
+  body: {
+    fontSize: 15,
+    lineHeight: 22,
+    fontWeight: '400' as const,
+    ...(Platform.OS === 'android' ? { includeFontPadding: false } : {}),
+  },
+  bodyMedium: {
+    fontSize: 15,
+    lineHeight: 22,
+    fontWeight: '500' as const,
+    ...(Platform.OS === 'android' ? { includeFontPadding: false } : {}),
+  },
+  caption: {
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '500' as const,
+    ...(Platform.OS === 'android' ? { includeFontPadding: false } : {}),
+  },
+};
+
+// Strict Spacing Scale: 4 / 8 / 12 / 16 / 20 / 24 / 32
+export const SPACING = {
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 20,
+  xxl: 24,
+  xxxl: 32,
+  screenPadding: 20,
+};
+
+// Standardized Radii: inputs 18, cards 24, nav 28, sheets 32, full pill
 export const RADII = {
   sm: 12,
   md: 16,
+  input: 18,
   lg: 20,
+  card: 24,
   xl: 24,
-  sheet: 28,
+  nav: 28,
+  sheet: 32,
   pill: 999,
 };
 
+export const TAB_BAR_HEIGHT = 68;
+
+export function getTabBarBottomPadding(bottomInset: number): number {
+  const barBottom = Math.max(bottomInset, 12) + 4;
+  return TAB_BAR_HEIGHT + barBottom + 28;
+}
+
+// Legacy SIZES keys preserved cleanly for any screen/component compatibility
 export const SIZES = {
   xs: 11,
   sm: 12,
   md: 14,
-  base: 16,
+  base: 15,
   lg: 18,
   xl: 20,
-  xxl: 24,
+  xxl: 26,
   xxxl: 28,
   title: 32,
 
-  spacing2: 2,
+  spacing2: 4,
   spacing4: 4,
-  spacing6: 6,
+  spacing6: 8,
   spacing8: 8,
-  spacing10: 10,
+  spacing10: 12,
   spacing12: 12,
   spacing16: 16,
   spacing20: 20,
@@ -101,9 +178,9 @@ export const SIZES = {
   spacing48: 48,
 
   radiusSm: 12,
-  radiusMd: 16,
-  radiusLg: 22,
-  radiusXl: 28,
+  radiusMd: 18,
+  radiusLg: 24,
+  radiusXl: 32,
   radiusFull: 999,
 
   iconSm: 18,
@@ -112,32 +189,33 @@ export const SIZES = {
   iconXl: 48,
 };
 
+// Two-level Shadow System (Soft cards / Float nav & FAB) with navy shadow color
+const SOFT_SHADOW = {
+  shadowColor: '#172554',
+  shadowOffset: { width: 0, height: 6 },
+  shadowOpacity: 0.08,
+  shadowRadius: 20,
+  elevation: 3,
+};
+
+const FLOAT_SHADOW = {
+  shadowColor: '#172554',
+  shadowOffset: { width: 0, height: 12 },
+  shadowOpacity: 0.18,
+  shadowRadius: 32,
+  elevation: 10,
+};
+
 export const SHADOWS = {
-  small: {
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  medium: {
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.08,
-    shadowRadius: 14,
-    elevation: 4,
-  },
-  large: {
-    shadowColor: '#172554',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.14,
-    shadowRadius: 20,
-    elevation: 8,
-  },
+  soft: SOFT_SHADOW,
+  float: FLOAT_SHADOW,
+  small: SOFT_SHADOW,
+  medium: SOFT_SHADOW,
+  large: FLOAT_SHADOW,
 };
 
 export const MOTION = {
-  fast: 150,
+  fast: 140,
   base: 240,
   slow: 380,
 };
@@ -147,7 +225,7 @@ export const CATEGORY_COLORS = [
   { bg: '#FEF1F1', icon: '#E54D4B' },
   { bg: '#E0E7FF', icon: '#1D4ED8' },
   { bg: '#FFF6F5', icon: '#D43D3B' },
-  { bg: '#F1F5F9', icon: '#172554' },
+  { bg: '#F4F7FE', icon: '#172554' },
   { bg: '#EDF2FE', icon: '#2563EB' },
   { bg: '#FEF1F1', icon: '#E54D4B' },
   { bg: '#F4F7FE', icon: '#3A6DF0' },

@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { FlatList, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { FlatList, StatusBar, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { COLORS, FONTS, GRADIENTS, RADII, SIZES } from '../../constants/theme';
+import { COLORS, SPACING } from '../../constants/theme';
 import { API_BASE_URL } from '../../services/api';
 import i18n from '../../utils/i18n';
 import { RowListSkeleton } from '../../components/SkeletonLoader';
-import { AppChevronLeftIcon } from '../../components/AppIcons';
-import { GradientBox } from '../../components/ui/GradientBox';
+import { ScreenHeader } from '../../components/ui/ScreenHeader';
+import { Sheet } from '../../components/ui/Sheet';
 import { ProviderCard } from '../../components/ui/ProviderCard';
 import { EmptyState } from '../../components/ui/EmptyState';
 
@@ -15,6 +15,7 @@ const VendorListScreen = ({ route, navigation }: any) => {
   const insets = useSafeAreaInsets();
   const [vendors, setVendors] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
     fetchVendors();
@@ -22,15 +23,18 @@ const VendorListScreen = ({ route, navigation }: any) => {
 
   const fetchVendors = async () => {
     setIsLoading(true);
+    setHasError(false);
     try {
       const url = `${API_BASE_URL}/api/vendors?specialty=${encodeURIComponent(specialty)}`;
       const response = await fetch(url);
+      if (!response.ok) throw new Error('Failed to load');
       const data = await response.json();
       if (data.vendors) {
         setVendors(data.vendors);
       }
     } catch (error) {
       console.error('Error fetching vendors:', error);
+      setHasError(true);
     } finally {
       setIsLoading(false);
     }
@@ -38,34 +42,29 @@ const VendorListScreen = ({ route, navigation }: any) => {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primaryNavy} />
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
 
-      <GradientBox
-        colors={GRADIENTS.header}
-        style={[styles.headerGradient, { paddingTop: Math.max(insets.top + 10, 22) }]}
-      >
-        <View style={styles.headerRow}>
-          <TouchableOpacity
-            onPress={() => navigation.goBack()}
-            style={styles.backButton}
-            activeOpacity={0.8}
-          >
-            <AppChevronLeftIcon size={22} color={COLORS.white} />
-          </TouchableOpacity>
-          <View style={styles.headerTextCol}>
-            <Text style={styles.headerTitle} numberOfLines={1}>
-              {categoryName || specialty}
-            </Text>
-            <Text style={styles.headerSub}>Allo Rapido Verified Pros</Text>
-          </View>
-          <View style={{ width: 44 }} />
-        </View>
-      </GradientBox>
+      <ScreenHeader
+        onBack={() => navigation.goBack()}
+        title={categoryName || specialty}
+        subtitle="Verified Allo Rapido pros near you"
+        badgeText={vendors.length > 0 ? `${vendors.length} pros` : undefined}
+      />
 
-      <View style={styles.sheet}>
+      <Sheet noPadding style={styles.sheet}>
         {isLoading ? (
           <View style={styles.loadingWrap}>
             <RowListSkeleton count={4} />
+          </View>
+        ) : hasError && vendors.length === 0 ? (
+          <View style={styles.emptyWrap}>
+            <EmptyState
+              variant="error"
+              title={i18n.t('common.error')}
+              subtitle={i18n.t('errors.networkError')}
+              ctaLabel={i18n.t('common.retry')}
+              onCtaPress={fetchVendors}
+            />
           </View>
         ) : vendors.length > 0 ? (
           <FlatList
@@ -79,13 +78,16 @@ const VendorListScreen = ({ route, navigation }: any) => {
               />
             )}
             keyExtractor={(item) => item.id}
-            contentContainerStyle={styles.listContent}
+            contentContainerStyle={[
+              styles.listContent,
+              { paddingBottom: Math.max(insets.bottom, 20) + 12 },
+            ]}
             showsVerticalScrollIndicator={false}
           />
         ) : (
           <View style={styles.emptyWrap}>
             <EmptyState
-              variant="professionals"
+              variant="providers"
               title="No Professionals Found"
               subtitle={`There are currently no pros listed under "${categoryName || specialty}".`}
               ctaLabel="Try Another Category"
@@ -93,7 +95,7 @@ const VendorListScreen = ({ route, navigation }: any) => {
             />
           </View>
         )}
-      </View>
+      </Sheet>
     </View>
   );
 };
@@ -103,56 +105,19 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  headerGradient: {
-    paddingHorizontal: SIZES.spacing20,
-    paddingBottom: 40,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  backButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: 'rgba(255,255,255,0.16)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  headerTextCol: {
-    flex: 1,
-    alignItems: 'center',
-    paddingHorizontal: 8,
-  },
-  headerTitle: {
-    fontSize: SIZES.xl,
-    color: COLORS.white,
-    ...FONTS.extraBold,
-  },
-  headerSub: {
-    fontSize: 12,
-    color: 'rgba(255,255,255,0.82)',
-    marginTop: 2,
-  },
   sheet: {
     flex: 1,
-    marginTop: -24,
-    backgroundColor: COLORS.background,
-    borderTopLeftRadius: RADII.sheet,
-    borderTopRightRadius: RADII.sheet,
-    paddingTop: SIZES.spacing16,
+    paddingTop: SPACING.xl,
   },
   loadingWrap: {
-    paddingHorizontal: SIZES.spacing20,
-    paddingTop: SIZES.spacing8,
+    paddingHorizontal: SPACING.screenPadding,
   },
   listContent: {
-    padding: SIZES.spacing20,
+    paddingHorizontal: SPACING.screenPadding,
     gap: 12,
   },
   emptyWrap: {
-    padding: SIZES.spacing20,
+    paddingHorizontal: SPACING.screenPadding,
   },
 });
 
